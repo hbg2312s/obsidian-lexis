@@ -112,6 +112,7 @@ export const DEFAULT_SETTINGS: DefaultLexisSettings = {
   bridgeToken: "",
   selectionPill: true,
   selectionPillOrder: "add-dictionary-alias",
+  selectionPillActions: ["add", "lookup", "dictionary", "alias"],
   selectionPillOffsetX: 0,
   selectionPillOffsetY: 0,
   selectionPillScale: 1,

@@ -237,6 +237,7 @@ var DEFAULT_SETTINGS = {
   bridgeToken: "",
   selectionPill: true,
   selectionPillOrder: "add-dictionary-alias",
+  selectionPillActions: ["add", "lookup", "dictionary", "alias"],
   selectionPillOffsetX: 0,
   selectionPillOffsetY: 0,
   selectionPillScale: 1,
@@ -2117,7 +2118,20 @@ var customMessages = {
   "panel.dictionaryHint": { zh: "\u52FE\u9009\u5373\u65F6\u751F\u6548\uFF1B\u60F3\u56FA\u5B9A\u6210\u4E00\u5957\u5C31\u5B58\u6210\u6A21\u5F0F\u3002", en: "Toggles apply immediately; save them as a mode to reuse." },
   "panel.done": { zh: "\u5B8C\u6210", en: "Done" },
   "command.panel": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u6A21\u5F0F\u4E0E\u8BCD\u5178\uFF09", en: "Open the highlight panel (modes and dictionaries)" },
-  "maintenance.customBuild": { zh: "\u81EA\u5B9A\u4E49\u5206\u652F\uFF1A\u5DF2\u7981\u7528\u4E0A\u6E38\u66F4\u65B0\uFF0C\u907F\u514D\u8986\u76D6\u5B9A\u5236\u6784\u5EFA", en: "Custom build: upstream updates are disabled so local changes survive" }
+  "maintenance.customBuild": { zh: "\u81EA\u5B9A\u4E49\u5206\u652F\uFF1A\u5DF2\u7981\u7528\u4E0A\u6E38\u66F4\u65B0\uFF0C\u907F\u514D\u8986\u76D6\u5B9A\u5236\u6784\u5EFA", en: "Custom build: upstream updates are disabled so local changes survive" },
+  "selection.lookup": { zh: "\u67E5\u8BCD\u9884\u89C8", en: "Preview entry" },
+  "settings.pillAction.add": { zh: "\u52A0\u5165\u8BCD\u5E93\uFF08\uFF0B\uFF09", en: "Add to dictionary (+)" },
+  "settings.pillAction.addDesc": { zh: "\u672A\u6536\u5F55\u65F6\u65B0\u5EFA\u8BCD\u6761\uFF1B\u5DF2\u6536\u5F55\u65F6\u6253\u5F00\u7B14\u8BB0\uFF08\u624B\u52A8\u6A21\u5F0F\u4E0B\u6539\u4E3A\u5F39\u51FA\u9884\u89C8\uFF09\u3002", en: "Creates an entry when missing; opens the note when it exists (preview instead, in manual mode)." },
+  "settings.pillAction.lookup": { zh: "\u67E5\u8BCD\u9884\u89C8\uFF08\u{1F50D}\uFF09", en: "Preview entry (search icon)" },
+  "settings.pillAction.lookupDesc": { zh: "\u53EA\u5BF9\u5DF2\u6536\u5F55\u7684\u8BCD\u663E\u793A\uFF0C\u70B9\u51FB\u5728\u9009\u533A\u65C1\u5F39\u51FA\u5361\u7247\u3002", en: "Only shown for existing entries; opens the card next to the selection." },
+  "settings.pillAction.dictionary": { zh: "\u8BCD\u5178\u9009\u62E9", en: "Dictionary picker" },
+  "settings.pillAction.dictionaryDesc": { zh: "\u6709\u591A\u4E2A\u8BCD\u5178\u65F6\u663E\u793A\uFF0C\u51B3\u5B9A\u65B0\u8BCD\u5B58\u8FDB\u54EA\u4E00\u672C\u3002", en: "Shown when several dictionaries exist; chooses where new entries go." },
+  "settings.pillAction.alias": { zh: "\u8BBE\u4E3A\u522B\u540D\uFF08\u{1F517}\uFF09", en: "Add as alias" },
+  "settings.pillAction.aliasDesc": { zh: "\u628A\u9009\u4E2D\u7684\u8BCD\u5E76\u5230\u5DF2\u6709\u8BCD\u6761\u7684\u522B\u540D\u91CC\u3002", en: "Merges the selected text into an existing entry's aliases." },
+  "settings.pillActionUp": { zh: "\u4E0A\u79FB", en: "Move up" },
+  "settings.pillActionDown": { zh: "\u4E0B\u79FB", en: "Move down" },
+  "settings.pillActionsHint": { zh: "\u4E0A\u4E0B\u7BAD\u5934\u8C03\u6574\u987A\u5E8F\uFF1B\u4E0D\u7528\u7684\u6309\u94AE\u5173\u6389\uFF0C\u9009\u533A\u4F1A\u66F4\u6E05\u723D\u3002", en: "Use the arrows to reorder; turn off what you do not need." },
+  "settings.pillActionsEmpty": { zh: "\u5168\u90E8\u5173\u95ED\u65F6\uFF0C\u9009\u4E2D\u6587\u5B57\u4E0D\u518D\u5F39\u51FA\u836F\u4E38\u3002", en: "With everything off, no pill appears on selection." }
 };
 
 // src/i18n.ts
@@ -7660,6 +7674,7 @@ function positionSelectionPill(anchor, pill, viewport, offset) {
 }
 
 // src/selection-pill-order.ts
+var SELECTION_PILL_ACTIONS = ["add", "lookup", "dictionary", "alias"];
 var SELECTION_PILL_ORDERS = [
   "add-dictionary-alias",
   "add-alias-dictionary",
@@ -7671,6 +7686,16 @@ var SELECTION_PILL_ORDERS = [
 function selectionPillActions(order) {
   const value = order && SELECTION_PILL_ORDERS.includes(order) ? order : "add-dictionary-alias";
   return value.split("-");
+}
+function normalizePillActions(value, legacyOrder) {
+  if (!Array.isArray(value)) return selectionPillActions(legacyOrder);
+  const seen = /* @__PURE__ */ new Set();
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    if (!SELECTION_PILL_ACTIONS.includes(item)) continue;
+    seen.add(item);
+  }
+  return [...seen];
 }
 
 // src/canvas-highlight-target.ts
@@ -8028,20 +8053,32 @@ function createReaderInteractions() {
       const pill = overlayDoc.body.createDiv({ cls: "lexis-sel-pill" });
       pill.style.setProperty("--lexis-pill-scale", String(normalizePillScale(this.settings.selectionPillScale)));
       pill.addEventListener("mousedown", (ev) => ev.preventDefault());
+      const dicts = this.dictFolders();
+      let selectedFolder = this.preferredSelectionFolder();
+      const folderLabel = (f) => String(f || this.t("common.root")).split("/").pop() || "";
+      const manual = manualLookupEnabled(this.settings);
+      const buttons = /* @__PURE__ */ new Map();
       if (known) {
-        const manual = manualLookupEnabled(this.settings);
-        const b = pill.createSpan({ cls: "lexis-sel-pill-btn", text: `\u{1F4D6} ${this.t(manual ? "selection.lookupExisting" : "selection.openExisting")}` });
-        b.addEventListener("click", (ev) => {
+        const lookupB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "\u{1F50D}" });
+        lookupB.setAttribute("title", this.t("selection.lookup"));
+        lookupB.setAttribute("aria-label", this.t("selection.lookup"));
+        lookupB.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          this.removeSelPill();
+          this.showManualLookup(this.resolveIndexKey(text), rect, overlayDoc, { file: selectedSourceFile, sentence: selectedSentence, page: selectedPage || void 0 });
+        });
+        buttons.set("lookup", lookupB);
+      }
+      const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: known ? `\u{1F4D6} ${this.t(manual ? "selection.lookupExisting" : "selection.openExisting")}` : "\uFF0B" });
+      if (known) {
+        addB.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           if (manual) this.showManualLookup(this.resolveIndexKey(text), rect, overlayDoc, { file: selectedSourceFile, sentence: selectedSentence, page: selectedPage || void 0 });
           else void this.addFromPill(text, void 0, { openExisting: true });
         });
       } else {
-        const dicts = this.dictFolders();
-        let selectedFolder = this.preferredSelectionFolder();
-        const folderLabel = (f) => String(f || this.t("common.root")).split("/").pop() || "";
-        const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "\uFF0B" });
         addB.setAttribute("title", this.t("selection.add"));
         addB.setAttribute("aria-label", this.t("selection.add"));
         addB.addEventListener("click", (ev) => {
@@ -8049,62 +8086,68 @@ function createReaderInteractions() {
           ev.stopPropagation();
           void this.addFromPill(text, selectedFolder);
         });
-        let folderB = null;
-        if (dicts.length > 1) {
-          folderB = pill.createSpan({ cls: "lexis-sel-pill-btn lexis-sel-pill-folder", text: folderLabel(selectedFolder) });
-          folderB.setAttribute("title", this.t("selection.chooseDictionary"));
-          folderB.setAttribute("aria-label", this.t("selection.chooseDictionary"));
-          folderB.addEventListener("click", (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            const menu = new obsidian3.Menu();
-            for (const f of dicts) menu.addItem((it) => it.setTitle(f || this.t("common.root")).setIcon(f === selectedFolder ? "check" : "folder").onClick(() => {
-              selectedFolder = f;
-              folderB?.setText(folderLabel(f));
-              void this.rememberSelectionFolder(f);
-            }));
-            menu.showAtPosition({ x: ev.clientX, y: ev.clientY });
-          });
-        }
-        const aliasB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "\u{1F517}" });
-        aliasB.setAttribute("title", this.t("selection.alias"));
-        aliasB.setAttribute("aria-label", this.t("selection.alias"));
-        aliasB.addEventListener("click", (ev) => {
+      }
+      buttons.set("add", addB);
+      if (!known && dicts.length > 1) {
+        const folderB = pill.createSpan({ cls: "lexis-sel-pill-btn lexis-sel-pill-folder", text: folderLabel(selectedFolder) });
+        folderB.setAttribute("title", this.t("selection.chooseDictionary"));
+        folderB.setAttribute("aria-label", this.t("selection.chooseDictionary"));
+        folderB.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
-          this._aliasSearch?.close();
-          this._aliasSearch = openAliasCombobox({
-            document: overlayDoc,
-            anchor: pill,
-            targets: collectAliasTargets(this.index),
-            initialValue: text,
-            placeholder: this.t("selection.aliasSearch"),
-            createLabel: this.t("selection.aliasCreate"),
-            existingLabel: (target) => this.t("selection.aliasExisting", { word: target.title }),
-            emptyText: this.t("selection.aliasNoResults"),
-            onCreate: (targetText) => {
-              this.removeSelPill();
-              void this.addWordFromSelection(targetText, null, null, selectedFolder, {
-                alias: text,
-                sentence: selectedSentence,
-                sourceFile: selectedSourceFile,
-                page: selectedPage
-              });
-            },
-            onPick: (target) => {
-              this.removeSelPill();
-              void this.attachAlias(text, target.file);
-            },
-            onClose: () => {
-              this._aliasSearch = null;
-            }
-          });
+          const menu = new obsidian3.Menu();
+          for (const f of dicts) menu.addItem((it) => it.setTitle(f || this.t("common.root")).setIcon(f === selectedFolder ? "check" : "folder").onClick(() => {
+            selectedFolder = f;
+            folderB.setText(folderLabel(f));
+            void this.rememberSelectionFolder(f);
+          }));
+          menu.showAtPosition({ x: ev.clientX, y: ev.clientY });
         });
-        const actions = { add: addB, dictionary: folderB, alias: aliasB };
-        for (const action of selectionPillActions(this.settings.selectionPillOrder)) {
-          const element = actions[action];
-          if (element) pill.appendChild(element);
-        }
+        buttons.set("dictionary", folderB);
+      }
+      const aliasB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "\u{1F517}" });
+      aliasB.setAttribute("title", this.t("selection.alias"));
+      aliasB.setAttribute("aria-label", this.t("selection.alias"));
+      aliasB.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        this._aliasSearch?.close();
+        this._aliasSearch = openAliasCombobox({
+          document: overlayDoc,
+          anchor: pill,
+          targets: collectAliasTargets(this.index),
+          initialValue: text,
+          placeholder: this.t("selection.aliasSearch"),
+          createLabel: this.t("selection.aliasCreate"),
+          existingLabel: (target) => this.t("selection.aliasExisting", { word: target.title }),
+          emptyText: this.t("selection.aliasNoResults"),
+          onCreate: (targetText) => {
+            this.removeSelPill();
+            void this.addWordFromSelection(targetText, null, null, selectedFolder, {
+              alias: text,
+              sentence: selectedSentence,
+              sourceFile: selectedSourceFile,
+              page: selectedPage
+            });
+          },
+          onPick: (target) => {
+            this.removeSelPill();
+            void this.attachAlias(text, target.file);
+          },
+          onClose: () => {
+            this._aliasSearch = null;
+          }
+        });
+      });
+      buttons.set("alias", aliasB);
+      const wanted = normalizePillActions(this.settings.selectionPillActions, this.settings.selectionPillOrder);
+      for (const action of wanted) {
+        const element = buttons.get(action);
+        if (element) pill.appendChild(element);
+      }
+      if (!pill.childElementCount) {
+        pill.remove();
+        return;
       }
       const { top, left } = positionSelectionPill(
         rect,
@@ -10306,6 +10349,47 @@ function addSelectionPillPosition(container, { Setting: Setting15, settings, t, 
   });
   render();
 }
+function addSelectionPillActions(container, { Setting: Setting15, settings, t, save }) {
+  const list = container.createDiv({ cls: "lexis-pill-actions" });
+  const current = () => normalizePillActions(settings.selectionPillActions, settings.selectionPillOrder);
+  const move = async (action, delta) => {
+    const actions = current();
+    const index = actions.indexOf(action);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= actions.length) return;
+    actions.splice(index, 1);
+    actions.splice(target, 0, action);
+    settings.selectionPillActions = actions;
+    await save();
+    render();
+  };
+  const render = () => {
+    list.empty();
+    const actions = current();
+    const enabled = new Set(actions);
+    for (const action of SELECTION_PILL_ACTIONS) {
+      const row = new Setting15(list).setName(t(`settings.pillAction.${action}`));
+      const description = t(`settings.pillAction.${action}Desc`);
+      if (description !== `settings.pillAction.${action}Desc`) row.setDesc(description);
+      row.addToggle((toggle) => toggle.setValue(enabled.has(action)).onChange(async (value) => {
+        const next = value ? [...current(), action] : current().filter((item) => item !== action);
+        settings.selectionPillActions = normalizePillActions(next, settings.selectionPillOrder);
+        await save();
+        render();
+      }));
+      if (!enabled.has(action)) continue;
+      const index = actions.indexOf(action);
+      row.addExtraButton((button) => button.setIcon("arrow-up").setTooltip(t("settings.pillActionUp")).setDisabled(index === 0).onClick(() => {
+        void move(action, -1);
+      }));
+      row.addExtraButton((button) => button.setIcon("arrow-down").setTooltip(t("settings.pillActionDown")).setDisabled(index === actions.length - 1).onClick(() => {
+        void move(action, 1);
+      }));
+    }
+    list.createDiv({ cls: "lexis-dim", text: actions.length ? t("settings.pillActionsHint") : t("settings.pillActionsEmpty") });
+  };
+  render();
+}
 
 // src/settings-reader-section.ts
 function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSuggest }) {
@@ -10335,19 +10419,7 @@ function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSug
     await save();
     if (!value) plugin.removeSelPill();
   }));
-  const dictionary = t("home.reviewDictionary");
-  addCurrentChoice(new import_obsidian22.Setting(card).setName(t("settings.selectionPillOrder")), [
-    { value: "add-dictionary-alias", label: `\uFF0B \xB7 ${dictionary} \xB7 \u{1F517}` },
-    { value: "add-alias-dictionary", label: `\uFF0B \xB7 \u{1F517} \xB7 ${dictionary}` },
-    { value: "dictionary-add-alias", label: `${dictionary} \xB7 \uFF0B \xB7 \u{1F517}` },
-    { value: "dictionary-alias-add", label: `${dictionary} \xB7 \u{1F517} \xB7 \uFF0B` },
-    { value: "alias-add-dictionary", label: `\u{1F517} \xB7 \uFF0B \xB7 ${dictionary}` },
-    { value: "alias-dictionary-add", label: `\u{1F517} \xB7 ${dictionary} \xB7 \uFF0B` }
-  ], plugin.settings.selectionPillOrder, async (value) => {
-    plugin.settings.selectionPillOrder = value;
-    await save();
-    plugin.removeSelPill();
-  });
+  addSelectionPillActions(card, { Setting: import_obsidian22.Setting, settings: plugin.settings, t, save });
   addSelectionPillPosition(card, { Setting: import_obsidian22.Setting, settings: plugin.settings, t, save });
   const templates = topSection("templates", t("settings.newEntry"));
   addCurrentChoice(new import_obsidian22.Setting(templates).setName(t("settings.emptyNotePreset")).setDesc(t("settings.emptyNotePresetDesc")), [
@@ -16480,6 +16552,7 @@ var LexisPlugin = class extends LexisPluginBase {
     if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = "";
     if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = "";
     if (typeof this.settings.highlightOncePerNote !== "boolean") this.settings.highlightOncePerNote = false;
+    this.settings.selectionPillActions = normalizePillActions(stored.selectionPillActions, this.settings.selectionPillOrder);
     if (!Array.isArray(this.settings.dicts)) {
       this.settings.dicts = this.parseFolders(this.settings.vocabFolders).map((f) => ({ folder: f, template: "" }));
     }

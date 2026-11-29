@@ -13,7 +13,7 @@ export type ReviewMode = "scheduled" | "cram";
 export type ReviewScopeMode = "vocab" | "folder" | "links" | "tag" | "current";
 export type ReviewSortKey = "due" | "wordCount" | "modified" | "created" | "frequency" | "random";
 export type ReviewSortDirection = "asc" | "desc";
-export type SelectionPillAction = "add" | "dictionary" | "alias";
+export type SelectionPillAction = "add" | "lookup" | "dictionary" | "alias";
 export type SelectionPillOrder =
   | "add-dictionary-alias"
   | "add-alias-dictionary"
@@ -305,6 +305,8 @@ export interface LexisSettings {
   bridgeToken: string;
   selectionPill: boolean;
   selectionPillOrder: SelectionPillOrder;
+  /** 药丸里显示哪些按钮，按数组顺序排列。 */
+  selectionPillActions: SelectionPillAction[];
   selectionPillOffsetX: number;
   selectionPillOffsetY: number;
   selectionPillScale: number;

@@ -37,6 +37,7 @@ import { createReviewState } from "./review-state";
 import { createReviewQueue } from "./review-queue";
 import { currentFileReviewCommand } from "./review-current-file-command";
 import { lookupSelectionCommand, type LookupSelectionHost } from "./lookup-selection";
+import { normalizePillActions } from "./selection-pill-order";
 import { createHighlightProfileRuntime } from "./highlight-profile-runtime";
 import { createHighlightDiagnostics } from "./highlight-diagnostics";
 import { highlightProfileCommands, type HighlightProfileCommandHost } from "./highlight-profile-command";
@@ -415,9 +416,8 @@ class LexisPlugin extends LexisPluginBase {
     if (this.settings.excludeTags == null) this.settings.excludeTags = this.settings.excludeTag || "";
     if (this.settings.vocabTags == null) this.settings.vocabTags = "";
     if (!Array.isArray(this.settings.highlightProfiles)) this.settings.highlightProfiles = [];
-    if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = "";
-    if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = "";
-    if (typeof this.settings.highlightOncePerNote !== "boolean") this.settings.highlightOncePerNote = false;
+    if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = ""; if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = ""; if (typeof this.settings.highlightOncePerNote !== "boolean") this.settings.highlightOncePerNote = false;
+    this.settings.selectionPillActions = normalizePillActions((stored as { selectionPillActions?: unknown }).selectionPillActions, this.settings.selectionPillOrder);
     // 词典表:文件夹来源升级成 [{folder, template}]。从旧 vocabFolders 迁移(模板留空=用全局默认)。
     if (!Array.isArray(this.settings.dicts)) {
       this.settings.dicts = this.parseFolders(this.settings.vocabFolders).map((f) => ({ folder: f, template: "" }));

@@ -7,7 +7,7 @@ import { collectAliasTargets } from "./alias-search";
 import type { LexisEntry, LexisSettings } from "./types";
 import { pdfHighlightAt } from "./pdf-highlight-targets";
 import { normalizePillScale, positionSelectionPill } from "./selection-pill-position";
-import { selectionPillActions } from "./selection-pill-order";
+import { normalizePillActions } from "./selection-pill-order";
 import { canvasHighlightAt } from "./canvas-highlight-target";
 import type { ExcalidrawHighlights } from "./excalidraw-highlights";
 import { manualLookupEnabled } from "./highlight-mode";
@@ -308,76 +308,97 @@ function createReaderInteractions(): PropertyDescriptorMap {
     pill.style.setProperty("--lexis-pill-scale", String(normalizePillScale(this.settings.selectionPillScale)));
     // 阻止 mousedown 收起选区/夺焦(事件冒泡到 pill 即可覆盖子按钮)
     pill.addEventListener("mousedown", (ev) => ev.preventDefault());
+    const dicts = this.dictFolders();
+    let selectedFolder = this.preferredSelectionFolder();
+    const folderLabel = (f: string) => String(f || this.t("common.root")).split("/").pop() || "";
+    const manual = manualLookupEnabled(this.settings);
+    const buttons = new Map<string, HTMLElement>();
+
+    // 查词预览：只有已有词条才需要，没收录的词条没卡可弹。
     if (known) {
-      const manual = manualLookupEnabled(this.settings);
-      const b = pill.createSpan({ cls: "lexis-sel-pill-btn", text: `📖 ${this.t(manual ? "selection.lookupExisting" : "selection.openExisting")}` });
-      b.addEventListener("click", (ev) => {
+      const lookupB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "🔍" });
+      lookupB.setAttribute("title", this.t("selection.lookup"));
+      lookupB.setAttribute("aria-label", this.t("selection.lookup"));
+      lookupB.addEventListener("click", (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        this.removeSelPill();
+        this.showManualLookup(this.resolveIndexKey(text), rect, overlayDoc, { file: selectedSourceFile, sentence: selectedSentence, page: selectedPage || undefined });
+      });
+      buttons.set("lookup", lookupB);
+    }
+
+    // 加入词库；已经收录时沿用上游行为：手动模式下预览，自动模式下打开笔记。
+    const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: known ? `📖 ${this.t(manual ? "selection.lookupExisting" : "selection.openExisting")}` : "＋" });
+    if (known) {
+      addB.addEventListener("click", (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         if (manual) this.showManualLookup(this.resolveIndexKey(text), rect, overlayDoc, { file: selectedSourceFile, sentence: selectedSentence, page: selectedPage || undefined });
         else void this.addFromPill(text, undefined, { openExisting: true });
       });
     } else {
-      const dicts = this.dictFolders();
-      let selectedFolder = this.preferredSelectionFolder();
-      const folderLabel = (f: string) => String(f || this.t("common.root")).split("/").pop() || "";
-      const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "＋" });
       addB.setAttribute("title", this.t("selection.add"));
       addB.setAttribute("aria-label", this.t("selection.add"));
       addB.addEventListener("click", (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         void this.addFromPill(text, selectedFolder);
       });
-      let folderB: HTMLElement | null = null;
-      if (dicts.length > 1) {
-        folderB = pill.createSpan({ cls: "lexis-sel-pill-btn lexis-sel-pill-folder", text: folderLabel(selectedFolder) });
-        folderB.setAttribute("title", this.t("selection.chooseDictionary"));
-        folderB.setAttribute("aria-label", this.t("selection.chooseDictionary"));
-        folderB.addEventListener("click", (ev) => {
-          ev.preventDefault(); ev.stopPropagation();
-          const menu = new obsidian.Menu();
-          for (const f of dicts) menu.addItem((it) => it.setTitle(f || this.t("common.root")).setIcon(f === selectedFolder ? "check" : "folder").onClick(() => {
-            selectedFolder = f;
-            folderB?.setText(folderLabel(f));
-            void this.rememberSelectionFolder(f);
-          }));
-          menu.showAtPosition({ x: ev.clientX, y: ev.clientY });
-        });
-      }
-      // 设为别名:选一个已有词条(标题或别名都行),把当前选中的词并入它的 aliases
-      const aliasB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "🔗" });
-      aliasB.setAttribute("title", this.t("selection.alias"));
-      aliasB.setAttribute("aria-label", this.t("selection.alias"));
-      aliasB.addEventListener("click", (ev) => {
-        ev.preventDefault(); ev.stopPropagation();
-        this._aliasSearch?.close();
-        this._aliasSearch = openAliasCombobox({
-          document: overlayDoc,
-          anchor: pill,
-          targets: collectAliasTargets(this.index),
-          initialValue: text,
-          placeholder: this.t("selection.aliasSearch"),
-          createLabel: this.t("selection.aliasCreate"),
-          existingLabel: (target) => this.t("selection.aliasExisting", { word: target.title }),
-          emptyText: this.t("selection.aliasNoResults"),
-          onCreate: (targetText) => {
-            this.removeSelPill();
-            void this.addWordFromSelection(targetText, null, null, selectedFolder, {
-              alias: text,
-              sentence: selectedSentence,
-              sourceFile: selectedSourceFile,
-              page: selectedPage,
-            });
-          },
-          onPick: (target) => { this.removeSelPill(); void this.attachAlias(text, target.file); },
-          onClose: () => { this._aliasSearch = null; },
-        });
-      });
-      const actions = { add: addB, dictionary: folderB, alias: aliasB };
-      for (const action of selectionPillActions(this.settings.selectionPillOrder)) {
-        const element = actions[action];
-        if (element) pill.appendChild(element);
-      }
     }
+    buttons.set("add", addB);
+
+    if (!known && dicts.length > 1) {
+      const folderB = pill.createSpan({ cls: "lexis-sel-pill-btn lexis-sel-pill-folder", text: folderLabel(selectedFolder) });
+      folderB.setAttribute("title", this.t("selection.chooseDictionary"));
+      folderB.setAttribute("aria-label", this.t("selection.chooseDictionary"));
+      folderB.addEventListener("click", (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        const menu = new obsidian.Menu();
+        for (const f of dicts) menu.addItem((it) => it.setTitle(f || this.t("common.root")).setIcon(f === selectedFolder ? "check" : "folder").onClick(() => {
+          selectedFolder = f;
+          folderB.setText(folderLabel(f));
+          void this.rememberSelectionFolder(f);
+        }));
+        menu.showAtPosition({ x: ev.clientX, y: ev.clientY });
+      });
+      buttons.set("dictionary", folderB);
+    }
+
+    // 设为别名:选一个已有词条(标题或别名都行),把当前选中的词并入它的 aliases
+    const aliasB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: "🔗" });
+    aliasB.setAttribute("title", this.t("selection.alias"));
+    aliasB.setAttribute("aria-label", this.t("selection.alias"));
+    aliasB.addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      this._aliasSearch?.close();
+      this._aliasSearch = openAliasCombobox({
+        document: overlayDoc,
+        anchor: pill,
+        targets: collectAliasTargets(this.index),
+        initialValue: text,
+        placeholder: this.t("selection.aliasSearch"),
+        createLabel: this.t("selection.aliasCreate"),
+        existingLabel: (target) => this.t("selection.aliasExisting", { word: target.title }),
+        emptyText: this.t("selection.aliasNoResults"),
+        onCreate: (targetText) => {
+          this.removeSelPill();
+          void this.addWordFromSelection(targetText, null, null, selectedFolder, {
+            alias: text,
+            sentence: selectedSentence,
+            sourceFile: selectedSourceFile,
+            page: selectedPage,
+          });
+        },
+        onPick: (target) => { this.removeSelPill(); void this.attachAlias(text, target.file); },
+        onClose: () => { this._aliasSearch = null; },
+      });
+    });
+    buttons.set("alias", aliasB);
+
+    const wanted = normalizePillActions(this.settings.selectionPillActions, this.settings.selectionPillOrder);
+    for (const action of wanted) {
+      const element = buttons.get(action);
+      if (element) pill.appendChild(element);
+    }
+    if (!pill.childElementCount) { pill.remove(); return; }
     const { top, left } = positionSelectionPill(rect,
       { width: pill.offsetWidth, height: pill.offsetHeight },
       { width: overlayWin.innerWidth, height: overlayWin.innerHeight },

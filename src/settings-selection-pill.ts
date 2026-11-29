@@ -1,4 +1,5 @@
-import type { LexisSettings } from "./types";
+import type { LexisSettings, SelectionPillAction } from "./types";
+import { SELECTION_PILL_ACTIONS, normalizePillActions } from "./selection-pill-order";
 import { normalizePillScale, positionSelectionPill, type PillOffset } from "./selection-pill-position";
 
 interface Dependencies {
@@ -114,5 +115,52 @@ export function addSelectionPillPosition(container: HTMLElement, { Setting, sett
     render();
     void persist();
   });
+  render();
+}
+
+/** 药丸按钮：勾选决定显示哪些，上下箭头决定顺序。 */
+export function addSelectionPillActions(container: HTMLElement, { Setting, settings, t, save }: Dependencies): void {
+  const list = container.createDiv({ cls: "lexis-pill-actions" });
+  const current = () => normalizePillActions(settings.selectionPillActions, settings.selectionPillOrder);
+  const move = async (action: SelectionPillAction, delta: number) => {
+    const actions = current();
+    const index = actions.indexOf(action);
+    const target = index + delta;
+    if (index < 0 || target < 0 || target >= actions.length) return;
+    actions.splice(index, 1);
+    actions.splice(target, 0, action);
+    settings.selectionPillActions = actions;
+    await save();
+    render();
+  };
+  const render = () => {
+    list.empty();
+    const actions = current();
+    const enabled = new Set(actions);
+    for (const action of SELECTION_PILL_ACTIONS) {
+      const row = new Setting(list).setName(t(`settings.pillAction.${action}`));
+      const description = t(`settings.pillAction.${action}Desc`);
+      if (description !== `settings.pillAction.${action}Desc`) row.setDesc(description);
+      row.addToggle((toggle) => toggle.setValue(enabled.has(action)).onChange(async (value) => {
+        const next = value ? [...current(), action] : current().filter((item) => item !== action);
+        settings.selectionPillActions = normalizePillActions(next, settings.selectionPillOrder);
+        await save();
+        render();
+      }));
+      if (!enabled.has(action)) continue;
+      const index = actions.indexOf(action);
+      row.addExtraButton((button) => button
+        .setIcon("arrow-up")
+        .setTooltip(t("settings.pillActionUp"))
+        .setDisabled(index === 0)
+        .onClick(() => { void move(action, -1); }));
+      row.addExtraButton((button) => button
+        .setIcon("arrow-down")
+        .setTooltip(t("settings.pillActionDown"))
+        .setDisabled(index === actions.length - 1)
+        .onClick(() => { void move(action, 1); }));
+    }
+    list.createDiv({ cls: "lexis-dim", text: actions.length ? t("settings.pillActionsHint") : t("settings.pillActionsEmpty") });
+  };
   render();
 }

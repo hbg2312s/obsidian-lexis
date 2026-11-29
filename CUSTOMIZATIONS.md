@@ -129,6 +129,17 @@
 
 文件：`src/highlight-once.ts`（纯函数 + 4 项单测）、`src/highlight-engine.ts`、`src/settings-highlight-section.ts`。
 
+### 13. 选区药丸：查词预览 + 可自定义按钮
+
+- 新增 `lookup` 动作（🔍）：只对已收录的词出现，点击直接在选区旁弹出卡片，不打开笔记。
+- 药丸按钮从"三选一顺序"（6 种排列）改为**可增删的有序列表** `selectionPillActions`：
+  设置 → 阅读交互 → 勾选要显示的动作，用上下箭头调顺序；全部关掉时选中文字不再弹药丸。
+- 旧设置自动迁移：没存过列表时按原来的 `selectionPillOrder` 还原，`selectionPillOrder` 仅作迁移用。
+- 各动作的显示条件：`lookup` 仅已收录；`dictionary` 仅在多词典且未收录时出现；`add` 已收录时是"打开笔记"（手动模式改为预览）。
+
+文件：`src/selection-pill-order.ts`（`normalizePillActions` + 4 项单测）、`src/reader-interactions.ts`、
+`src/settings-selection-pill.ts`、`src/settings-reader-section.ts`。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。
