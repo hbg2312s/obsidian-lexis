@@ -2,7 +2,7 @@
 
 import { Modal, Notice, type App } from "obsidian";
 import type { DictionarySetting, HighlightProfile, LexisSettings } from "./types";
-import { dictionaryKey } from "./highlight-profiles";
+import { enabledKeys, profileMatches } from "./highlight-profiles";
 import { dictionaryName } from "./dictionary-sources";
 import { askSettingsTabName } from "./settings-tab-name-modal";
 
@@ -41,9 +41,7 @@ export class LexisHighlightPanel extends Modal {
   }
 
   private enabledKeys(): string[] {
-    return this.dictionaries()
-      .map((dictionary, index) => (dictionary.highlight === false ? null : dictionaryKey(dictionary, index)))
-      .filter((key): key is string => !!key);
+    return enabledKeys(this.dictionaries());
   }
 
   private activeProfile(): HighlightProfile | null {
@@ -55,11 +53,7 @@ export class LexisHighlightPanel extends Modal {
   private matchesActiveProfile(): boolean {
     const profile = this.activeProfile();
     if (!profile) return true;
-    const current = new Set(this.enabledKeys());
-    const saved = new Set(profile.enabled || []);
-    if (current.size !== saved.size) return false;
-    for (const key of current) if (!saved.has(key)) return false;
-    return true;
+    return profileMatches(profile, this.enabledKeys());
   }
 
   private async commitVisuals(): Promise<void> {

@@ -5,7 +5,7 @@ import type { LexisStatusBar } from "./status-bar";
 import type { App } from "obsidian";
 import { Notice } from "obsidian";
 import { LexisHighlightPanel, type HighlightPanelHost } from "./highlight-panel";
-import { DEFAULT_PROFILE_ID, applyProfile, captureProfile, findProfile, nextProfileId } from "./highlight-profiles";
+import { applyProfile, captureProfile, findProfile, nextProfileId } from "./highlight-profiles";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
 
@@ -44,16 +44,6 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       return this.activeHighlightProfile()?.name || host.t("profile.all");
     }
 
-    /** 第一次保存模式时，把当前开关状态存成「默认」，方便随时切回去。 */
-    ensureDefaultHighlightProfile(): void {
-      const host = this as unknown as HighlightProfileHost;
-      if (this.highlightProfileList().length) return;
-      const dictionaries = host.settings.dicts || [];
-      if (!dictionaries.length) return;
-      host.settings.highlightProfiles = [captureProfile(dictionaries, DEFAULT_PROFILE_ID, host.t("profile.default"))];
-      host.settings.activeProfileId = DEFAULT_PROFILE_ID;
-    }
-
     /** 套用一个模式；传空串表示「全部词典」，即所有词典都恢复高亮。 */
     async setHighlightProfile(id: string): Promise<void> {
       const host = this as unknown as HighlightProfileHost;
@@ -72,7 +62,6 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       const host = this as unknown as HighlightProfileHost;
       const trimmed = String(name || "").trim();
       if (!trimmed) return;
-      this.ensureDefaultHighlightProfile();
       const profile = captureProfile(host.settings.dicts || [], `profile-${Date.now().toString(36)}`, trimmed);
       host.settings.highlightProfiles = [...this.highlightProfileList(), profile];
       host.settings.activeProfileId = profile.id;

@@ -2075,7 +2075,8 @@ var customMessages = {
   "popover.mastered": { zh: "\u6807\u4E3A\u5DF2\u638C\u63E1\uFF1A\u9690\u53BB\u9AD8\u4EAE\uFF0C\u968F\u65F6\u53EF\u6062\u590D", en: "Mark as mastered: hide the highlight, restore anytime" },
   "popover.masteredRestore": { zh: "\u6062\u590D\u663E\u793A\uFF08\u53D6\u6D88\u5F52\u6863\uFF09", en: "Restore highlight (undo archive)" },
   "notice.mastered": { zh: "\u300C{word}\u300D\u5DF2\u6807\u4E3A\u638C\u63E1\uFF0C\u9AD8\u4EAE\u5DF2\u9690\u53BB\uFF1B\u5728 Lexis \u4E3B\u9875\u7684\u300C\u5F52\u6863\u300D\u5206\u533A\u53EF\u6062\u590D", en: "'{word}' is marked as mastered and its highlight is hidden. Restore it from the Archived section on the Lexis home." },
-  "profile.all": { zh: "\u5168\u90E8\u8BCD\u5178", en: "All dictionaries" },
+  "profile.all": { zh: "\u5168\u90E8\u8BCD\u5178\uFF08\u5168\u5F00\uFF09", en: "All dictionaries (all on)" },
+  "profile.openPanelAria": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u5F53\u524D\uFF1A{name}\uFF09", en: "Open the highlight panel (current: {name})" },
   "profile.default": { zh: "\u9ED8\u8BA4", en: "Default" },
   "profile.save": { zh: "\u4FDD\u5B58\u5F53\u524D\u4E3A\u6A21\u5F0F\u2026", en: "Save current as a mode\u2026" },
   "profile.menuAria": { zh: "\u9AD8\u4EAE\u6A21\u5F0F\uFF1A{name}\uFF08\u70B9\u51FB\u5207\u6362\uFF09", en: "Highlight mode: {name} (click to switch)" },
@@ -2112,7 +2113,8 @@ var customMessages = {
   "panel.hideIn": { zh: "\u9690\u85CF\u4E8E {folders}", en: "Hidden in {folders}" },
   "panel.dictionaryHint": { zh: "\u52FE\u9009\u5373\u65F6\u751F\u6548\uFF1B\u60F3\u56FA\u5B9A\u6210\u4E00\u5957\u5C31\u5B58\u6210\u6A21\u5F0F\u3002", en: "Toggles apply immediately; save them as a mode to reuse." },
   "panel.done": { zh: "\u5B8C\u6210", en: "Done" },
-  "command.panel": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u6A21\u5F0F\u4E0E\u8BCD\u5178\uFF09", en: "Open the highlight panel (modes and dictionaries)" }
+  "command.panel": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u6A21\u5F0F\u4E0E\u8BCD\u5178\uFF09", en: "Open the highlight panel (modes and dictionaries)" },
+  "maintenance.customBuild": { zh: "\u81EA\u5B9A\u4E49\u5206\u652F\uFF1A\u5DF2\u7981\u7528\u4E0A\u6E38\u66F4\u65B0\uFF0C\u907F\u514D\u8986\u76D6\u5B9A\u5236\u6784\u5EFA", en: "Custom build: upstream updates are disabled so local changes survive" }
 };
 
 // src/i18n.ts
@@ -11331,6 +11333,12 @@ function renderPluginMaintenance(container, host, owner) {
     await service.reload();
     new import_obsidian31.Notice(host.t("maintenance.reloaded"));
   });
+  status = tools.createSpan({ cls: "lexis-maintenance-status", attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" } });
+  const allowUpdates = host.settings?.allowUpstreamUpdates === true;
+  if (!allowUpdates) {
+    setStatus("maintenance.customBuild");
+    return;
+  }
   action("maintenance.check", "download", async () => {
     setStatus("maintenance.checking");
     const update = await service.check();
@@ -11349,7 +11357,6 @@ function renderPluginMaintenance(container, host, owner) {
       new import_obsidian31.Notice(host.t("maintenance.updated", { version: update.version }));
     }
   });
-  status = tools.createSpan({ cls: "lexis-maintenance-status", attr: { role: "status", "aria-live": "polite", "aria-atomic": "true" } });
   setStatus("maintenance.unchecked", { version: host.manifest.version });
 }
 
@@ -12570,7 +12577,6 @@ var import_obsidian37 = require("obsidian");
 var import_obsidian36 = require("obsidian");
 
 // src/highlight-profiles.ts
-var DEFAULT_PROFILE_ID = "profile-default";
 function dictionaryKey(dictionary, index = 0) {
   const id = String(dictionary?.id || "").trim();
   if (id) return id;
@@ -12594,6 +12600,21 @@ function applyProfile(profile, dictionaries) {
 function findProfile(profiles, id) {
   if (!id) return null;
   return profiles.find((profile) => profile.id === id) || null;
+}
+function enabledKeys(dictionaries) {
+  const keys = [];
+  dictionaries.forEach((dictionary, index) => {
+    if (dictionary.highlight === false) return;
+    keys.push(dictionaryKey(dictionary, index));
+  });
+  return keys;
+}
+function profileMatches(profile, keys) {
+  const current = new Set(keys);
+  const saved = new Set(profile.enabled || []);
+  if (current.size !== saved.size) return false;
+  for (const key of current) if (!saved.has(key)) return false;
+  return true;
 }
 function nextProfileId(profiles, currentId) {
   const ids = ["", ...profiles.map((profile) => profile.id)];
@@ -12619,7 +12640,7 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
     return this.host.settings.dicts || [];
   }
   enabledKeys() {
-    return this.dictionaries().map((dictionary, index) => dictionary.highlight === false ? null : dictionaryKey(dictionary, index)).filter((key) => !!key);
+    return enabledKeys(this.dictionaries());
   }
   activeProfile() {
     const id = this.host.settings.activeProfileId || "";
@@ -12629,11 +12650,7 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
   matchesActiveProfile() {
     const profile = this.activeProfile();
     if (!profile) return true;
-    const current = new Set(this.enabledKeys());
-    const saved = new Set(profile.enabled || []);
-    if (current.size !== saved.size) return false;
-    for (const key of current) if (!saved.has(key)) return false;
-    return true;
+    return profileMatches(profile, this.enabledKeys());
   }
   async commitVisuals() {
     await this.host.saveSettings();
@@ -12766,15 +12783,6 @@ function createHighlightProfileRuntime() {
       const host = this;
       return this.activeHighlightProfile()?.name || host.t("profile.all");
     }
-    /** 第一次保存模式时，把当前开关状态存成「默认」，方便随时切回去。 */
-    ensureDefaultHighlightProfile() {
-      const host = this;
-      if (this.highlightProfileList().length) return;
-      const dictionaries = host.settings.dicts || [];
-      if (!dictionaries.length) return;
-      host.settings.highlightProfiles = [captureProfile(dictionaries, DEFAULT_PROFILE_ID, host.t("profile.default"))];
-      host.settings.activeProfileId = DEFAULT_PROFILE_ID;
-    }
     /** 套用一个模式；传空串表示「全部词典」，即所有词典都恢复高亮。 */
     async setHighlightProfile(id) {
       const host = this;
@@ -12792,7 +12800,6 @@ function createHighlightProfileRuntime() {
       const host = this;
       const trimmed = String(name || "").trim();
       if (!trimmed) return;
-      this.ensureDefaultHighlightProfile();
       const profile = captureProfile(host.settings.dicts || [], `profile-${Date.now().toString(36)}`, trimmed);
       host.settings.highlightProfiles = [...this.highlightProfileList(), profile];
       host.settings.activeProfileId = profile.id;
@@ -14073,8 +14080,8 @@ var LexisStatusBar = class {
         profile.empty();
         this.setIcon(profile.createSpan({ cls: "lexis-status-bar-icon" }), "layers");
         profile.createSpan({ cls: "lexis-status-bar-summary", text: name });
-        profile.setAttribute("aria-label", this.plugin.t("profile.menuAria", { name }));
-        profile.setAttribute("title", this.plugin.t("profile.menuAria", { name }));
+        profile.setAttribute("aria-label", this.plugin.t("profile.openPanelAria", { name }));
+        profile.setAttribute("title", this.plugin.t("profile.openPanelAria", { name }));
       }
     }
     const element = this.element;

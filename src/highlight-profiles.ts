@@ -35,6 +35,25 @@ export function findProfile(profiles: HighlightProfile[], id: string): Highlight
   return profiles.find((profile) => profile.id === id) || null;
 }
 
+/** 当前哪些词典是开着的（键与模式里的 enabled 同一套）。 */
+export function enabledKeys(dictionaries: Pick<DictionarySetting, "id" | "folder" | "highlight">[]): string[] {
+  const keys: string[] = [];
+  dictionaries.forEach((dictionary, index) => {
+    if (dictionary.highlight === false) return;
+    keys.push(dictionaryKey(dictionary, index));
+  });
+  return keys;
+}
+
+/** 当前开关是否与某个模式完全一致（用于面板的"已修改"提示）。 */
+export function profileMatches(profile: HighlightProfile, keys: string[]): boolean {
+  const current = new Set(keys);
+  const saved = new Set(profile.enabled || []);
+  if (current.size !== saved.size) return false;
+  for (const key of current) if (!saved.has(key)) return false;
+  return true;
+}
+
 /** 下一个模式 id（含"全部词典"的空 id），用于命令面板循环切换。 */
 export function nextProfileId(profiles: HighlightProfile[], currentId: string): string {
   const ids = ["", ...profiles.map((profile) => profile.id)];

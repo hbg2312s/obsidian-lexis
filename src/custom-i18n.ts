@@ -11,7 +11,8 @@ export const customMessages: Record<string, { zh: string; en: string }> = {
   "popover.mastered": { zh: "标为已掌握：隐去高亮，随时可恢复", en: "Mark as mastered: hide the highlight, restore anytime" },
   "popover.masteredRestore": { zh: "恢复显示（取消归档）", en: "Restore highlight (undo archive)" },
   "notice.mastered": { zh: "「{word}」已标为掌握，高亮已隐去；在 Lexis 主页的「归档」分区可恢复", en: "'{word}' is marked as mastered and its highlight is hidden. Restore it from the Archived section on the Lexis home." },
-  "profile.all": { zh: "全部词典", en: "All dictionaries" },
+  "profile.all": { zh: "全部词典（全开）", en: "All dictionaries (all on)" },
+  "profile.openPanelAria": { zh: "打开高亮面板（当前：{name}）", en: "Open the highlight panel (current: {name})" },
   "profile.default": { zh: "默认", en: "Default" },
   "profile.save": { zh: "保存当前为模式…", en: "Save current as a mode…" },
   "profile.menuAria": { zh: "高亮模式：{name}（点击切换）", en: "Highlight mode: {name} (click to switch)" },
@@ -49,4 +50,5 @@ export const customMessages: Record<string, { zh: string; en: string }> = {
   "panel.dictionaryHint": { zh: "勾选即时生效；想固定成一套就存成模式。", en: "Toggles apply immediately; save them as a mode to reuse." },
   "panel.done": { zh: "完成", en: "Done" },
   "command.panel": { zh: "打开高亮面板（模式与词典）", en: "Open the highlight panel (modes and dictionaries)" },
+  "maintenance.customBuild": { zh: "自定义分支：已禁用上游更新，避免覆盖定制构建", en: "Custom build: upstream updates are disabled so local changes survive" },
 };

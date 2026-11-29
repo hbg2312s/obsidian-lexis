@@ -51,3 +51,19 @@ test("cycles through all dictionaries and every saved mode", async () => {
   assert.equal(nextProfileId(profiles, "p2"), "");
   assert.equal(nextProfileId([], ""), "");
 });
+
+test("enabledKeys mirrors captureProfile's keys", async () => {
+  const { enabledKeys, captureProfile } = await loadProfiles();
+  const dicts = dictionaries();
+  assert.deepEqual(enabledKeys(dicts), ["dictionary-a", "词库/旧数据"]);
+  assert.deepEqual(captureProfile(dicts, "p", "n").enabled, enabledKeys(dicts));
+});
+
+test("profileMatches flags edits after a mode was applied", async () => {
+  const { profileMatches } = await loadProfiles();
+  const profile = { id: "p", name: "中文", enabled: ["dictionary-a"] };
+  assert.equal(profileMatches(profile, ["dictionary-a"]), true);
+  assert.equal(profileMatches(profile, ["dictionary-a", "dictionary-b"]), false);
+  assert.equal(profileMatches(profile, []), false);
+  assert.equal(profileMatches(profile, ["dictionary-b"]), false);
+});

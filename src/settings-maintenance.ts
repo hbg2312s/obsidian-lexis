@@ -52,6 +52,13 @@ export function renderPluginMaintenance(container: HTMLElement, host: Host, owne
     })(); };
   };
   action("maintenance.reload", "rotate-cw", async () => { await service.reload(); new Notice(host.t("maintenance.reloaded")); });
+  status = tools.createSpan({cls:"lexis-maintenance-status",attr:{role:"status","aria-live":"polite","aria-atomic":"true"}});
+  // 自定义分支：上游更新会覆盖 main.js，默认关掉；需要时在 data.json 里设 allowUpstreamUpdates: true。
+  const allowUpdates = (host as unknown as { settings?: { allowUpstreamUpdates?: boolean } }).settings?.allowUpstreamUpdates === true;
+  if (!allowUpdates) {
+    setStatus("maintenance.customBuild");
+    return;
+  }
   action("maintenance.check", "download", async () => {
     setStatus("maintenance.checking");
     const update = await service.check();
@@ -67,6 +74,5 @@ export function renderPluginMaintenance(container: HTMLElement, host: Host, owne
       new Notice(host.t("maintenance.updated", { version: update.version }));
     }
   });
-  status = tools.createSpan({cls:"lexis-maintenance-status",attr:{role:"status","aria-live":"polite","aria-atomic":"true"}});
   setStatus("maintenance.unchecked",{version:host.manifest.version});
 }

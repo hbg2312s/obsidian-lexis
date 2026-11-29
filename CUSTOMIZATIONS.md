@@ -129,10 +129,32 @@
 ## 安装到 vault
 
 ```powershell
-# 构建后把三个文件复制进 vault（先备份原文件）
-npm run build
-Copy-Item main.js,manifest.json,styles.css "<vault>\.obsidian\plugins\lexis\" -Force
+# 构建 + 备份 + 复制，一条命令
+.\install.ps1 -Vault "F:\workspace 2026\test OB\测试库"
+# 已经构建过就跳过编译
+.\install.ps1 -Vault "F:\vault-a","F:\vault-b" -NoBuild
 ```
 
-**注意**：插件自带「检查更新」，点击后会下载上游 release 并覆盖 `main.js` / `manifest.json` / `styles.css`。
-定制版不要点它，或在后续改动里把这个入口改成指向自己的 release。
+脚本会把旧的 `main.js` / `manifest.json` / `styles.css` 备份到 `.obsidian/plugins/lexis-backup-<时间戳>/`。
+装完要在 Obsidian 里 `Ctrl+R` 重载，构建产物进目录不等于已加载。
+
+## 上游更新已禁用
+
+插件自带的「检查更新」会从上游 release 下载并覆盖那三个文件，定制内容会全部丢失。
+本分支在 `src/settings-maintenance.ts` 里默认关掉了这个入口，只保留「重载」。
+确实要检查上游时，在 `<vault>/.obsidian/plugins/lexis/data.json` 里加 `"allowUpstreamUpdates": true`；
+检查完记得把 `main.js` 重新装回自己的构建。
+
+## 合上游改动的流程
+
+```powershell
+git fetch origin
+git rebase origin/main     # 冲突基本集中在下面几个文件
+npm test                   # 386 项，必须全绿
+.\install.ps1 -Vault "<测试库>" -NoBuild
+```
+
+改动最密集、最容易冲突的文件：`src/main.ts`、`src/reader-ui.ts`、`src/highlight-engine.ts`、
+`src/settings-highlight-section.ts`、`src/status-bar.ts`、`styles.css`。
+新增逻辑尽量放在独立文件里（`src/highlight-profiles.ts`、`src/highlight-panel.ts`、
+`src/dictionary-visibility.ts`、`src/lookup-selection.ts` 等），就是为了让这几处冲突面尽量小。

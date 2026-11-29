@@ -78,8 +78,8 @@ export class LexisStatusBar {
         profile.empty();
         this.setIcon(profile.createSpan({ cls: "lexis-status-bar-icon" }), "layers");
         profile.createSpan({ cls: "lexis-status-bar-summary", text: name });
-        profile.setAttribute("aria-label", this.plugin.t("profile.menuAria", { name }));
-        profile.setAttribute("title", this.plugin.t("profile.menuAria", { name }));
+        profile.setAttribute("aria-label", this.plugin.t("profile.openPanelAria", { name }));
+        profile.setAttribute("title", this.plugin.t("profile.openPanelAria", { name }));
       }
     }
     const element = this.element;
