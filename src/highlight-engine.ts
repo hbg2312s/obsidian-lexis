@@ -292,6 +292,13 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
           continue;
         }
         const entry = this.index.get(key);
+        if (entry && !this.highlightVisibleForEntry(entry, true, styleOpts.path)) {
+          // 模式/词典范围之外的词条直接留纯文本：没有 span 就不会弹卡，也不占事件。
+          frag.appendChild(doc.createTextNode(m[0]));
+          last = m.index + m[0].length;
+          if (m[0].length === 0) regex.lastIndex++;
+          continue;
+        }
         const span = doc.createElement("span");
         span.className = "lexis-hl";
         span.textContent = m[0];
@@ -342,6 +349,10 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
             const start = from + match.index;
             const end = start + match[0].length;
             const entry = this.index.get(key);
+            if (entry && !this.highlightVisibleForEntry(entry, true, filePath)) {
+              if (match[0].length === 0) regex.lastIndex++;
+              continue;
+            }
             builder.add(start, end, Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry, { path: filePath }) } }));
             if (match[0].length === 0) regex.lastIndex++;
           }

@@ -35,7 +35,7 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 var obsidian8 = __toESM(require("obsidian"));
-var import_obsidian50 = require("obsidian");
+var import_obsidian51 = require("obsidian");
 
 // src/constants.ts
 var LEXIS_REVIEW_VIEW = "lexis-review-view";
@@ -2094,7 +2094,25 @@ var customMessages = {
   "collection.showInHint": { zh: "\u7559\u7A7A\u8868\u793A\u4E0D\u9650\uFF1B\u5B50\u6587\u4EF6\u5939\u81EA\u52A8\u5305\u542B\u3002", en: "Blank means everywhere; subfolders are included." },
   "collection.hideIn": { zh: "\u5728\u4EE5\u4E0B\u6587\u4EF6\u5939\u9690\u85CF", en: "Hide in these folders" },
   "collection.hideInHint": { zh: "\u4F18\u5148\u7EA7\u9AD8\u4E8E\u4E0A\u9762\u7684\u663E\u793A\u8303\u56F4\u3002", en: "Takes precedence over the show-only list above." },
-  "collection.folderRulePlaceholder": { zh: "\u8F93\u5165\u6216\u9009\u62E9\u6587\u4EF6\u5939", en: "Type or pick a folder" }
+  "collection.folderRulePlaceholder": { zh: "\u8F93\u5165\u6216\u9009\u62E9\u6587\u4EF6\u5939", en: "Type or pick a folder" },
+  "panel.title": { zh: "\u9AD8\u4EAE\u9762\u677F", en: "Highlight panel" },
+  "panel.modes": { zh: "\u6A21\u5F0F", en: "Modes" },
+  "panel.dictionaries": { zh: "\u8BCD\u5178", en: "Dictionaries" },
+  "panel.allDetail": { zh: "\u6240\u6709\u8BCD\u5178\u90FD\u5F00", en: "Every dictionary on" },
+  "panel.profileDetail": { zh: "{count} \u672C\u8BCD\u5178", en: "{count} dictionaries" },
+  "panel.saveAs": { zh: "\u4FDD\u5B58\u5F53\u524D\u4E3A\u6A21\u5F0F\u2026", en: "Save current as a mode\u2026" },
+  "panel.update": { zh: "\u66F4\u65B0\u300C{name}\u300D", en: "Update \u201C{name}\u201D" },
+  "panel.updated": { zh: "\u5DF2\u66F4\u65B0\u6A21\u5F0F\u300C{name}\u300D", en: "Updated mode \u201C{name}\u201D" },
+  "panel.delete": { zh: "\u5220\u9664\u6B64\u6A21\u5F0F", en: "Delete this mode" },
+  "panel.deleted": { zh: "\u5DF2\u5220\u9664\u6A21\u5F0F\u300C{name}\u300D", en: "Deleted mode \u201C{name}\u201D" },
+  "panel.dirty": { zh: "\u5F53\u524D\u8BCD\u5178\u5F00\u5173\u4E0E\u300C{name}\u300D\u4E0D\u4E00\u81F4\uFF1A\u53EF\u4EE5\u66F4\u65B0\u8BE5\u6A21\u5F0F\uFF0C\u6216\u53E6\u5B58\u4E3A\u65B0\u6A21\u5F0F\u3002", en: "The switches no longer match \u201C{name}\u201D. Update that mode or save a new one." },
+  "panel.noDictionaries": { zh: "\u8FD8\u6CA1\u6709\u8BCD\u5178\uFF0C\u5148\u5728\u8BBE\u7F6E\u91CC\u6DFB\u52A0\u3002", en: "No dictionaries yet. Add one in the settings first." },
+  "panel.unnamed": { zh: "\u672A\u547D\u540D\u8BCD\u5178", en: "Unnamed dictionary" },
+  "panel.showIn": { zh: "\u4EC5\u663E\u793A\u4E8E {folders}", en: "Only in {folders}" },
+  "panel.hideIn": { zh: "\u9690\u85CF\u4E8E {folders}", en: "Hidden in {folders}" },
+  "panel.dictionaryHint": { zh: "\u52FE\u9009\u5373\u65F6\u751F\u6548\uFF1B\u60F3\u56FA\u5B9A\u6210\u4E00\u5957\u5C31\u5B58\u6210\u6A21\u5F0F\u3002", en: "Toggles apply immediately; save them as a mode to reuse." },
+  "panel.done": { zh: "\u5B8C\u6210", en: "Done" },
+  "command.panel": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u6A21\u5F0F\u4E0E\u8BCD\u5178\uFF09", en: "Open the highlight panel (modes and dictionaries)" }
 };
 
 // src/i18n.ts
@@ -5236,7 +5254,7 @@ var PluginDataStorage = class {
 };
 
 // src/bridge-server.ts
-function createBridgeServer({ Notice: Notice23, Platform: Platform5 }) {
+function createBridgeServer({ Notice: Notice24, Platform: Platform5 }) {
   class LexisBridge2 {
     constructor(plugin) {
       this.plugin = plugin;
@@ -5253,7 +5271,7 @@ function createBridgeServer({ Notice: Notice23, Platform: Platform5 }) {
     start() {
       if (this.server) return;
       if (!Platform5.isDesktopApp) {
-        new Notice23(this.plugin.t("notice.desktopBridge"));
+        new Notice24(this.plugin.t("notice.desktopBridge"));
         return;
       }
       let http = null;
@@ -5262,7 +5280,7 @@ function createBridgeServer({ Notice: Notice23, Platform: Platform5 }) {
       } catch {
       }
       if (!http) {
-        new Notice23(this.plugin.t("notice.desktopBridge"));
+        new Notice24(this.plugin.t("notice.desktopBridge"));
         return;
       }
       const port = Number(this.plugin.settings.bridgePort) || LEXIS_BRIDGE_DEFAULT_PORT;
@@ -5278,7 +5296,7 @@ function createBridgeServer({ Notice: Notice23, Platform: Platform5 }) {
       server.on("error", (err) => {
         this.server = null;
         const reason = err.code === "EADDRINUSE" ? this.plugin.t("notice.portBusy", { port }) : err.code || err.message;
-        new Notice23(this.plugin.t("notice.bridgeFailed", { reason }));
+        new Notice24(this.plugin.t("notice.bridgeFailed", { reason }));
       });
       server.listen(port, "127.0.0.1", () => this.plugin.updateStatusBar());
       this.server = server;
@@ -6289,7 +6307,7 @@ function createEntryIndex(dictionaries, scopes) {
 }
 
 // src/highlight-index.ts
-function createHighlightIndex({ Notice: Notice23, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
+function createHighlightIndex({ Notice: Notice24, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
   class HighlightIndex {
     normalizeFolder(path) {
       return (path || "").trim().replace(/^\/+|\/+$/g, "");
@@ -6504,7 +6522,7 @@ function createHighlightIndex({ Notice: Notice23, boundedSource: boundedSource2,
         const tagCount = this.vocabTagSet().size;
         const scope = [folderCount ? this.t("notice.scopeFolders", { count: folderCount }) : "", tagCount ? this.t("notice.scopeTags", { count: tagCount }) : ""].filter(Boolean).join(" + ") || this.t("notice.scopeEmpty");
         const inlinePart = inlineEntries ? this.t("notice.inlineCount", { count: inlineEntries }) : "";
-        new Notice23(this.t("notice.indexBuilt", { scope, words, aliases: aliasPart, inline: inlinePart }));
+        new Notice24(this.t("notice.indexBuilt", { scope, words, aliases: aliasPart, inline: inlinePart }));
       }
       return this.stats;
     }
@@ -6576,7 +6594,7 @@ function dictionaryVisibleIn(rule, path) {
 }
 
 // src/highlight-engine.ts
-function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
+function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
   class HighlightEngine {
     // ---------- 着色 ----------
     applyAlpha(color, alpha) {
@@ -6723,7 +6741,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
       state.hidden = !state.hidden;
       this.applyPageHighlightState(page, state);
       if (state.hidden) this.removePopover();
-      new Notice23(this.t(state.hidden ? "notice.highlightsHidden" : "notice.highlightsShown"));
+      new Notice24(this.t(state.hidden ? "notice.highlightsHidden" : "notice.highlightsShown"));
     }
     refreshAllViews() {
       this.app.workspace.iterateAllLeaves((leaf) => {
@@ -6798,6 +6816,12 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
             continue;
           }
           const entry = this.index.get(key);
+          if (entry && !this.highlightVisibleForEntry(entry, true, styleOpts.path)) {
+            frag.appendChild(doc.createTextNode(m[0]));
+            last = m.index + m[0].length;
+            if (m[0].length === 0) regex.lastIndex++;
+            continue;
+          }
           const span = doc.createElement("span");
           span.className = "lexis-hl";
           span.textContent = m[0];
@@ -6847,6 +6871,10 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
               const start = from + match.index;
               const end = start + match[0].length;
               const entry = this.index.get(key);
+              if (entry && !this.highlightVisibleForEntry(entry, true, filePath)) {
+                if (match[0].length === 0) regex.lastIndex++;
+                continue;
+              }
               builder.add(start, end, import_view.Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry, { path: filePath }) } }));
               if (match[0].length === 0) regex.lastIndex++;
             }
@@ -6874,7 +6902,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
     }
   }
   const { constructor: _constructor, ...descriptors } = Object.getOwnPropertyDescriptors(HighlightEngine.prototype);
-  return { ...createHighlightIndex({ Notice: Notice23, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }), ...descriptors };
+  return { ...createHighlightIndex({ Notice: Notice24, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }), ...descriptors };
 }
 
 // src/pdf-highlight-targets.ts
@@ -8524,7 +8552,7 @@ function confirmAction(obsidian9, app, title, message, t) {
     new ConfirmModal(app).open();
   });
 }
-function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, meta, corner, body, entry, sourceSpan) {
+function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice24 }, meta, corner, body, entry, sourceSpan) {
   if (entry.inline) return;
   const baseKey = entry.file?.basename || entry.display;
   const path = entry.file?.path || "";
@@ -8544,7 +8572,7 @@ function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, 
       for (const target of dicts) menu.addItem((it) => it.setTitle(shortFolder(target)).setIcon(target === folder ? "check" : "folder").onClick(async () => {
         if (target === folder) return;
         const result = await this.bridgeMoveWord({ key: baseKey, folder: target });
-        new Notice23(result.ok ? this.t("notice.moved", { folder: shortFolder(target) }) : this.t("notice.moveFailed", { error: result.error || this.t("common.failed") }));
+        new Notice24(result.ok ? this.t("notice.moved", { folder: shortFolder(target) }) : this.t("notice.moveFailed", { error: result.error || this.t("common.failed") }));
         if (result.ok) this.removePopover();
       }));
       menu.showAtPosition({ x: ev.clientX, y: ev.clientY });
@@ -8594,7 +8622,7 @@ function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, 
         input.disabled = true;
         imageBtn.disabled = true;
         const result = await this.bridgeAnnotate({ key: baseKey, note: input.value.trim(), image });
-        new Notice23(result.ok ? this.t("notice.noteAdded", { word: entry.display }) : this.t("notice.noteFailed", { error: result.error || this.t("common.failed") }));
+        new Notice24(result.ok ? this.t("notice.noteAdded", { word: entry.display }) : this.t("notice.noteFailed", { error: result.error || this.t("common.failed") }));
         if (result.ok) this.removePopover();
         else {
           input.disabled = false;
@@ -8618,7 +8646,7 @@ function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, 
         }
         input.disabled = true;
         const result = await this.bridgeAnnotate({ key: baseKey, note });
-        new Notice23(result.ok ? this.t("notice.noteAdded", { word: entry.display }) : this.t("notice.noteFailed", { error: result.error || this.t("common.failed") }));
+        new Notice24(result.ok ? this.t("notice.noteAdded", { word: entry.display }) : this.t("notice.noteFailed", { error: result.error || this.t("common.failed") }));
         this.removePopover();
       })();
     });
@@ -8633,7 +8661,7 @@ function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, 
       ev.stopPropagation();
       if (!await confirmAction(obsidian9, this.app, this.t("popover.deleteEntry"), this.t("popover.deleteConfirm", { word: entry.display }), this.t.bind(this))) return;
       const result = await this.bridgeDeleteWord(baseKey);
-      new Notice23(result.ok ? this.t("notice.deleted", { word: entry.display }) : this.t("notice.deleteFailed", { error: result.error || this.t("common.failed") }));
+      new Notice24(result.ok ? this.t("notice.deleted", { word: entry.display }) : this.t("notice.deleteFailed", { error: result.error || this.t("common.failed") }));
       this.removePopover();
     })();
   });
@@ -8681,7 +8709,7 @@ function renderReaderPopoverControls({ obsidian: obsidian9, Notice: Notice23 }, 
 function errorMessage4(error) {
   return error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error";
 }
-function createReaderUi({ buildCurveSVG: buildCurveSVG2, recentReviewDates: recentReviewDates2, FSRS: FSRS2, addDaysStr, daysBetween: daysBetween2, todayStr, fmtDate, TFile: TFile10, Notice: Notice23, boundedSource: boundedSource2, escapeRe: escapeRe2, Component: Component8, renderLexisMarkdown: renderLexisMarkdown2, openRestoreModal }) {
+function createReaderUi({ buildCurveSVG: buildCurveSVG2, recentReviewDates: recentReviewDates2, FSRS: FSRS2, addDaysStr, daysBetween: daysBetween2, todayStr, fmtDate, TFile: TFile10, Notice: Notice24, boundedSource: boundedSource2, escapeRe: escapeRe2, Component: Component8, renderLexisMarkdown: renderLexisMarkdown2, openRestoreModal }) {
   class ReaderUi {
     // 遗忘曲线 SVG(FSRS 衰减)
     buildCurveSVG(card, limit = 8) {
@@ -8798,7 +8826,7 @@ ${line}---` + data.slice(fm.index + fm[0].length);
       aliasText = (aliasText || "").trim();
       if (!aliasText || !(file instanceof TFile10)) return;
       if (aliasText.toLowerCase() === file.basename.toLowerCase()) {
-        new Notice23(this.t("notice.aliasSelf", { word: aliasText }));
+        new Notice24(this.t("notice.aliasSelf", { word: aliasText }));
         return;
       }
       try {
@@ -8806,9 +8834,9 @@ ${line}---` + data.slice(fm.index + fm[0].length);
         await this.rebuildIndex(false);
         const ak = aliasText.toLowerCase();
         if (!this.index.has(ak)) this.index.set(ak, { display: aliasText, file, isAlias: true, tags: this.getTags(file) });
-        new Notice23(this.t("notice.aliasAdded", { alias: aliasText, word: file.basename }));
+        new Notice24(this.t("notice.aliasAdded", { alias: aliasText, word: file.basename }));
       } catch (err) {
-        new Notice23(this.t("notice.aliasFailed", { error: errorMessage4(err) }));
+        new Notice24(this.t("notice.aliasFailed", { error: errorMessage4(err) }));
       }
     }
     openAndClose(file) {
@@ -8887,7 +8915,7 @@ ${line}---` + data.slice(fm.index + fm[0].length);
       }
     }
     renderPopoverControls(meta, corner, body, entry, sourceSpan) {
-      renderReaderPopoverControls.call(this, { obsidian: obsidian4, Notice: Notice23 }, meta, corner, body, entry, sourceSpan);
+      renderReaderPopoverControls.call(this, { obsidian: obsidian4, Notice: Notice24 }, meta, corner, body, entry, sourceSpan);
     }
     async showPopover(spanEl) {
       const key = spanEl.dataset.lexisKey;
@@ -8937,7 +8965,7 @@ ${line}---` + data.slice(fm.index + fm[0].length);
             return;
           }
           void this.setArchived(entry.file, true).then(() => {
-            new Notice23(this.t("notice.mastered", { word: entry.file.basename }));
+            new Notice24(this.t("notice.mastered", { word: entry.file.basename }));
             this.removePopover();
           });
         });
@@ -9974,7 +10002,7 @@ function renderInlineSettings(context) {
 
 // src/settings-storage-section.ts
 function renderStorageSettings(context) {
-  const { obsidian: obsidian9, Setting: Setting15, Notice: Notice23, PathSuggest, topSection, t, save, folders, hasSuggest, defaultEncounterFolder } = context;
+  const { obsidian: obsidian9, Setting: Setting15, Notice: Notice24, PathSuggest, topSection, t, save, folders, hasSuggest, defaultEncounterFolder } = context;
   const dataSection = topSection("data", t("settings.dataStorage"), { open: true });
   dataSection.addClass("lexis-data-section");
   const encounterFolderSetting = new Setting15(dataSection).setName(t("settings.dataFolder")).setDesc(t("settings.dataFolderDesc"));
@@ -10006,9 +10034,9 @@ function renderStorageSettings(context) {
         const value = folderInput.getValue().trim();
         await this.plugin.setDataFolder(value);
         folderInput.setValue(savedEncounterFolder());
-        new Notice23(t("settings.dataFolderSaved"));
+        new Notice24(t("settings.dataFolderSaved"));
       } catch (error) {
-        new Notice23(t("settings.dataFolderError", { error: error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error" }));
+        new Notice24(t("settings.dataFolderError", { error: error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error" }));
       } finally {
         switchingFolder = false;
         refreshFolderActions();
@@ -10063,11 +10091,11 @@ function renderStorageSettings(context) {
       updateDays();
       try {
         await save();
-        new Notice23(t("settings.reviewRetentionSaved"));
+        new Notice24(t("settings.reviewRetentionSaved"));
       } catch (error) {
         this.plugin.settings.reviewEventsRetentionDays = previous;
         this.plugin.settings.reviewRetentionConfirmed = previousConfirmation;
-        new Notice23(t("settings.dataFolderError", { error: error instanceof Error ? error.message : "Unknown error" }));
+        new Notice24(t("settings.dataFolderError", { error: error instanceof Error ? error.message : "Unknown error" }));
       } finally {
         savingDays = false;
         updateDays();
@@ -11624,7 +11652,7 @@ function annotateSettingControlLayouts(root) {
 }
 
 // src/settings-tab.ts
-var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingTab2, Setting: Setting15, Notice: Notice23, TFolder: TFolder3, DEFAULT_SETTINGS: DEFAULT_SETTINGS2, cssColorToHex: cssColorToHex2, addAppearanceButton: addAppearanceButton2, createReorderController: createReorderController2, moveItem: moveItem2, LEXIS_HOME_VIEW: LEXIS_HOME_VIEW2, LEXIS_REVIEW_VIEW: LEXIS_REVIEW_VIEW2 }) => {
+var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingTab2, Setting: Setting15, Notice: Notice24, TFolder: TFolder3, DEFAULT_SETTINGS: DEFAULT_SETTINGS2, cssColorToHex: cssColorToHex2, addAppearanceButton: addAppearanceButton2, createReorderController: createReorderController2, moveItem: moveItem2, LEXIS_HOME_VIEW: LEXIS_HOME_VIEW2, LEXIS_REVIEW_VIEW: LEXIS_REVIEW_VIEW2 }) => {
   const PathSuggest = createPathSuggest(obsidian9);
   return class LexisSettingTab extends PluginSettingTab2 {
     constructor(app, plugin) {
@@ -11708,7 +11736,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
           const type = leaf?.view?.getViewType?.();
           if (type === LEXIS_HOME_VIEW2 || type === LEXIS_REVIEW_VIEW2) leaf.view.render?.();
         });
-        new Notice23(t("language.reload"));
+        new Notice24(t("language.reload"));
         this.rerender();
       });
       new Setting15(generalSection).setName(t("settings.statusBar")).setDesc(t("settings.statusBarDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.statusBarVisible !== false).onChange((value) => this.plugin.statusBar.setVisible(value)));
@@ -11736,7 +11764,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
       renderStorageSettings.call(this, {
         obsidian: obsidian9,
         Setting: Setting15,
-        Notice: Notice23,
+        Notice: Notice24,
         PathSuggest,
         topSection,
         t,
@@ -11870,7 +11898,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
       new Setting15(fsrsSection).setName(t("settings.suspendedCards")).setDesc(t("settings.suspendedCardsDesc", { count: suspendedCount })).addButton((button) => button.setButtonText(t("settings.restoreSuspended")).setDisabled(!suspendedCount).onClick(async () => {
         this.plugin.settings.suspendedReviewItems = {};
         await save();
-        new Notice23(t("settings.suspendedRestored"));
+        new Notice24(t("settings.suspendedRestored"));
         this.rerender();
       }));
       addCurrentChoice(new Setting15(fsrsSection).setName(t("settings.cardFront")).setDesc(t("settings.cardFrontDesc")), [
@@ -11916,7 +11944,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
         }
       })).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(t("settings.restartBridge")).onClick(() => {
         this.plugin.bridge.restart();
-        new Notice23(t("notice.bridgeRestarted"));
+        new Notice24(t("notice.bridgeRestarted"));
       }));
       new Setting15(bridgeSection).setName(t("settings.token")).setDesc(t("settings.tokenDesc")).addText((input) => {
         input.setValue(this.plugin.settings.bridgeToken || t("settings.tokenPending")).setDisabled(true);
@@ -11924,7 +11952,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
       }).addExtraButton((b) => b.setIcon("copy").setTooltip(t("settings.copyToken")).onClick(async () => {
         if (this.plugin.settings.bridgeToken) {
           await navigator.clipboard.writeText(this.plugin.settings.bridgeToken);
-          new Notice23(t("notice.tokenCopied"));
+          new Notice24(t("notice.tokenCopied"));
         }
       })).addExtraButton((b) => b.setIcon("refresh-cw").setTooltip(t("settings.regenerateToken")).onClick(async () => {
         this.plugin.settings.bridgeToken = this.plugin.bridge.generateToken();
@@ -12536,6 +12564,9 @@ function lookupSelectionCommand(host) {
 }
 
 // src/highlight-profile-runtime.ts
+var import_obsidian37 = require("obsidian");
+
+// src/highlight-panel.ts
 var import_obsidian36 = require("obsidian");
 
 // src/highlight-profiles.ts
@@ -12569,6 +12600,155 @@ function nextProfileId(profiles, currentId) {
   const index = ids.indexOf(currentId || "");
   return ids[(index + 1) % ids.length] ?? "";
 }
+
+// src/highlight-panel.ts
+var LexisHighlightPanel = class extends import_obsidian36.Modal {
+  constructor(app, host) {
+    super(app);
+    this.host = host;
+  }
+  onOpen() {
+    this.setTitle(this.host.t("panel.title"));
+    this.modalEl.addClass("lexis-panel-modal");
+    this.render();
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+  dictionaries() {
+    return this.host.settings.dicts || [];
+  }
+  enabledKeys() {
+    return this.dictionaries().map((dictionary, index) => dictionary.highlight === false ? null : dictionaryKey(dictionary, index)).filter((key) => !!key);
+  }
+  activeProfile() {
+    const id = this.host.settings.activeProfileId || "";
+    if (!id) return null;
+    return this.host.highlightProfileList().find((profile) => profile.id === id) || null;
+  }
+  matchesActiveProfile() {
+    const profile = this.activeProfile();
+    if (!profile) return true;
+    const current = new Set(this.enabledKeys());
+    const saved = new Set(profile.enabled || []);
+    if (current.size !== saved.size) return false;
+    for (const key of current) if (!saved.has(key)) return false;
+    return true;
+  }
+  async commitVisuals() {
+    await this.host.saveSettings();
+    this.host.refreshAllViews();
+    this.host.statusBar?.update();
+  }
+  render() {
+    const t = this.host.t;
+    const content = this.contentEl;
+    content.empty();
+    content.addClass("lexis-panel-content");
+    const wrap = content.createDiv({ cls: "lexis-panel" });
+    const modes = wrap.createDiv({ cls: "lexis-panel-col" });
+    modes.createEl("h4", { text: t("panel.modes") });
+    const modeList = modes.createDiv({ cls: "lexis-panel-list" });
+    const activeId = this.host.settings.activeProfileId || "";
+    const addModeRow = (id, name, detail) => {
+      const row = modeList.createDiv({ cls: `lexis-panel-mode${id === activeId ? " is-active" : ""}` });
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
+      const label = row.createDiv({ cls: "lexis-panel-mode-label" });
+      label.createSpan({ cls: "lexis-panel-mode-name", text: name });
+      if (detail) label.createSpan({ cls: "lexis-panel-mode-detail", text: detail });
+      const apply = () => {
+        void (async () => {
+          await this.host.setHighlightProfile(id);
+          this.render();
+        })();
+      };
+      row.addEventListener("click", apply);
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          apply();
+        }
+      });
+    };
+    addModeRow("", t("profile.all"), t("panel.allDetail"));
+    for (const profile2 of this.host.highlightProfileList()) {
+      addModeRow(profile2.id, profile2.name, t("panel.profileDetail", { count: (profile2.enabled || []).length }));
+    }
+    const actions = modes.createDiv({ cls: "lexis-panel-actions" });
+    const saveButton = actions.createEl("button", { text: t("panel.saveAs"), cls: "mod-cta" });
+    saveButton.addEventListener("click", () => {
+      void (async () => {
+        const name = await askSettingsTabName(this.host.app, t("panel.saveAs"), "", t("common.save"));
+        if (typeof name !== "string" || !name) return;
+        await this.host.captureHighlightProfile(name);
+        this.render();
+      })();
+    });
+    const profile = this.activeProfile();
+    if (profile) {
+      const dirty = !this.matchesActiveProfile();
+      if (dirty) {
+        const updateButton = actions.createEl("button", { text: t("panel.update", { name: profile.name }) });
+        updateButton.addEventListener("click", () => {
+          void (async () => {
+            profile.enabled = this.enabledKeys();
+            await this.host.saveSettings();
+            this.host.statusBar?.update();
+            new import_obsidian36.Notice(t("panel.updated", { name: profile.name }));
+            this.render();
+          })();
+        });
+      }
+      const deleteButton = actions.createEl("button", { text: t("panel.delete"), cls: "mod-warning" });
+      deleteButton.addEventListener("click", () => {
+        void (async () => {
+          this.host.settings.highlightProfiles = this.host.highlightProfileList().filter((item) => item.id !== profile.id);
+          if (this.host.settings.activeProfileId === profile.id) this.host.settings.activeProfileId = "";
+          await this.commitVisuals();
+          new import_obsidian36.Notice(t("panel.deleted", { name: profile.name }));
+          this.render();
+        })();
+      });
+    }
+    if (profile && !this.matchesActiveProfile()) {
+      modes.createDiv({ cls: "lexis-panel-note", text: t("panel.dirty", { name: profile.name }) });
+    }
+    const dicts = wrap.createDiv({ cls: "lexis-panel-col" });
+    dicts.createEl("h4", { text: t("panel.dictionaries") });
+    const dictList = dicts.createDiv({ cls: "lexis-panel-list" });
+    const dictionaries = this.dictionaries();
+    if (!dictionaries.length) {
+      dictList.createDiv({ cls: "lexis-panel-note", text: t("panel.noDictionaries") });
+    }
+    dictionaries.forEach((dictionary, index) => {
+      const row = dictList.createDiv({ cls: "lexis-panel-dict" });
+      const box = row.createEl("input", { type: "checkbox" });
+      box.checked = dictionary.highlight !== false;
+      box.addEventListener("change", () => {
+        void (async () => {
+          dictionary.highlight = box.checked;
+          await this.commitVisuals();
+          this.render();
+        })();
+      });
+      const text = row.createDiv({ cls: "lexis-panel-dict-text" });
+      text.createDiv({ cls: "lexis-panel-dict-name", text: dictionaryName(dictionary) || dictionary.folder || t("panel.unnamed") });
+      const rule = this.ruleText(dictionary);
+      if (rule) text.createDiv({ cls: "lexis-panel-dict-folder", text: rule });
+    });
+    dicts.createDiv({ cls: "lexis-panel-note", text: t("panel.dictionaryHint") });
+    const footer = content.createDiv({ cls: "lexis-panel-footer" });
+    const done = footer.createEl("button", { text: t("panel.done"), cls: "mod-cta" });
+    done.addEventListener("click", () => this.close());
+  }
+  ruleText(dictionary) {
+    const parts = [];
+    if (dictionary.showIn?.length) parts.push(this.host.t("panel.showIn", { folders: dictionary.showIn.join("\u3001") }));
+    if (dictionary.hideIn?.length) parts.push(this.host.t("panel.hideIn", { folders: dictionary.hideIn.join("\u3001") }));
+    return parts.join(" \xB7 ");
+  }
+};
 
 // src/highlight-profile-runtime.ts
 function createHighlightProfileRuntime() {
@@ -12622,29 +12802,12 @@ function createHighlightProfileRuntime() {
     async cycleHighlightProfile() {
       const host = this;
       await this.setHighlightProfile(nextProfileId(this.highlightProfileList(), host.settings.activeProfileId || ""));
-      new import_obsidian36.Notice(host.t("profile.switched", { name: this.highlightProfileName() }));
+      new import_obsidian37.Notice(host.t("profile.switched", { name: this.highlightProfileName() }));
     }
-    /** 状态栏上的模式按钮：列出现有模式、直接切到「全部词典」、或把当前开关存成新模式。 */
-    showHighlightProfileMenu(event) {
+    /** 状态栏按钮 / 命令面板入口：打开模式与词典的双栏面板。 */
+    openHighlightPanel() {
       const host = this;
-      const active = host.settings.activeProfileId || "";
-      const menu = new import_obsidian36.Menu();
-      menu.addItem((item) => item.setTitle(host.t("profile.all")).setChecked(active === "").onClick(() => {
-        void this.setHighlightProfile("");
-      }));
-      for (const profile of this.highlightProfileList()) {
-        menu.addItem((item) => item.setTitle(profile.name).setChecked(active === profile.id).onClick(() => {
-          void this.setHighlightProfile(profile.id);
-        }));
-      }
-      menu.addSeparator();
-      menu.addItem((item) => item.setTitle(host.t("profile.save")).setIcon("plus").onClick(() => {
-        void (async () => {
-          const name = await askSettingsTabName(host.app, host.t("profile.save"), "", host.t("common.save"));
-          if (typeof name === "string" && name) await this.captureHighlightProfile(name);
-        })();
-      }));
-      menu.showAtMouseEvent(event);
+      new LexisHighlightPanel(host.app, host).open();
     }
     /** 文件夹白名单；留空表示全库都高亮。 */
     highlightAllowedAt(path) {
@@ -13729,7 +13892,7 @@ var CanvasEdgeHighlights = class {
 };
 
 // src/inline-heading-suggest.ts
-var import_obsidian37 = require("obsidian");
+var import_obsidian38 = require("obsidian");
 
 // src/inline-heading-suggestions.ts
 function inlineHeadingQuery(line, cursorCh, level) {
@@ -13758,7 +13921,7 @@ function rankInlineHeadingSuggestions(suggestions, query, limit = 30) {
 }
 
 // src/inline-heading-suggest.ts
-var InlineHeadingSuggest = class extends import_obsidian37.EditorSuggest {
+var InlineHeadingSuggest = class extends import_obsidian38.EditorSuggest {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -13788,7 +13951,7 @@ var InlineHeadingSuggest = class extends import_obsidian37.EditorSuggest {
 };
 
 // src/inline-color-suggest.ts
-var import_obsidian38 = require("obsidian");
+var import_obsidian39 = require("obsidian");
 
 // src/entry-color-suggestions.ts
 function inlineColorQuery(line, cursorCh, delimiter) {
@@ -13822,7 +13985,7 @@ function rankEntryColorSuggestions(suggestions, query, limit = 30) {
 }
 
 // src/inline-color-suggest.ts
-var InlineColorSuggest = class extends import_obsidian38.EditorSuggest {
+var InlineColorSuggest = class extends import_obsidian39.EditorSuggest {
   constructor(app, plugin) {
     super(app);
     this.plugin = plugin;
@@ -13891,12 +14054,11 @@ var LexisStatusBar = class {
     profile.setAttribute("role", "button");
     profile.tabIndex = 0;
     this.profileElement = profile;
-    this.plugin.registerDomEvent(profile, "click", (event) => this.plugin.showHighlightProfileMenu(event));
+    this.plugin.registerDomEvent(profile, "click", () => this.plugin.openHighlightPanel());
     this.plugin.registerDomEvent(profile, "keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      const rect = profile.getBoundingClientRect();
-      this.plugin.showHighlightProfileMenu(new MouseEvent("click", { clientX: rect.left, clientY: rect.top }));
+      this.plugin.openHighlightPanel();
     });
     this.plugin.addCommand(this.visibilityCommand());
     this.update();
@@ -14021,7 +14183,7 @@ var ReviewDashboard = class {
 };
 
 // src/marginnote-export.ts
-var import_obsidian39 = require("obsidian");
+var import_obsidian40 = require("obsidian");
 var MarginNoteExport = class {
   constructor(host) {
     this.host = host;
@@ -14035,7 +14197,7 @@ var MarginNoteExport = class {
         try {
           await host.rebuildIndex(false);
           const count = await this.export();
-          new import_obsidian39.Notice(host.t("mn.exported", { count, path: marginNoteExportPath(host.settings.marginNoteExportFolder) }));
+          new import_obsidian40.Notice(host.t("mn.exported", { count, path: marginNoteExportPath(host.settings.marginNoteExportFolder) }));
         } catch (error) {
           this.report(error);
         }
@@ -14094,12 +14256,12 @@ var MarginNoteExport = class {
     return dictionary.entries.length;
   }
   report(error) {
-    new import_obsidian39.Notice(this.host.t("mn.exportFailed", { error: error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error" }));
+    new import_obsidian40.Notice(this.host.t("mn.exportFailed", { error: error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error" }));
   }
 };
 
 // src/marginnote-capture.ts
-var import_obsidian40 = require("obsidian");
+var import_obsidian41 = require("obsidian");
 
 // src/marginnote-capture-data.ts
 function parseMarginNoteCapture(params) {
@@ -14113,7 +14275,7 @@ function parseMarginNoteCapture(params) {
 }
 
 // src/marginnote-capture.ts
-var MarginNoteCaptureModal = class extends import_obsidian40.Modal {
+var MarginNoteCaptureModal = class extends import_obsidian41.Modal {
   constructor(host, draft) {
     super(host.app);
     this.host = host;
@@ -14132,7 +14294,7 @@ var MarginNoteCaptureModal = class extends import_obsidian40.Modal {
     let pending = false;
     const root = this.contentEl;
     root.createDiv({ text: [this.draft.source, this.draft.sentence].filter(Boolean).join("\n") });
-    const title = new import_obsidian40.Setting(root).setName(t("mn.captureWord"));
+    const title = new import_obsidian41.Setting(root).setName(t("mn.captureWord"));
     title.addText((input) => {
       input.setValue(word).onChange((value) => {
         word = value;
@@ -14171,7 +14333,7 @@ var MarginNoteCaptureModal = class extends import_obsidian40.Modal {
         });
       }));
     });
-    new import_obsidian40.Setting(root).setName(t("selection.chooseDictionary")).addText((input) => {
+    new import_obsidian41.Setting(root).setName(t("selection.chooseDictionary")).addText((input) => {
       folderInput = input;
       input.setValue(folder).onChange((value) => {
         folder = value.trim();
@@ -14181,10 +14343,10 @@ var MarginNoteCaptureModal = class extends import_obsidian40.Modal {
         input.setValue(value);
       });
     });
-    new import_obsidian40.Setting(root).addButton((button) => button.setButtonText(t("mn.cancel")).onClick(() => this.close())).addButton((button) => button.setButtonText(t("selection.add")).setCta().onClick(async () => {
+    new import_obsidian41.Setting(root).addButton((button) => button.setButtonText(t("mn.cancel")).onClick(() => this.close())).addButton((button) => button.setButtonText(t("selection.add")).setCta().onClick(async () => {
       if (pending) return;
       if (!word.trim() || !aliasFile && folders.length > 0 && !this.host.dictFolders().includes(folder)) {
-        new import_obsidian40.Notice(t("mn.captureInvalid"));
+        new import_obsidian41.Notice(t("mn.captureInvalid"));
         return;
       }
       pending = true;
@@ -14202,7 +14364,7 @@ var MarginNoteCaptureModal = class extends import_obsidian40.Modal {
         }
         this.close();
       } catch {
-        new import_obsidian40.Notice(t("mn.captureFailed"));
+        new import_obsidian41.Notice(t("mn.captureFailed"));
       } finally {
         pending = false;
         button.setDisabled(false);
@@ -14220,18 +14382,18 @@ function registerMarginNoteCapture(host) {
       const draft = parseMarginNoteCapture(params);
       host.app.workspace.onLayoutReady(() => {
         void host.rebuildIndex(false).then(() => new MarginNoteCaptureModal(host, draft).open()).catch(() => {
-          new import_obsidian40.Notice(host.t("mn.captureInvalid"));
+          new import_obsidian41.Notice(host.t("mn.captureInvalid"));
         });
       });
     } catch {
-      new import_obsidian40.Notice(host.t("mn.captureInvalid"));
+      new import_obsidian41.Notice(host.t("mn.captureInvalid"));
     }
   });
 }
 
 // src/restore-modal.ts
-var import_obsidian41 = require("obsidian");
-var LexisRestoreModal = class extends import_obsidian41.Modal {
+var import_obsidian42 = require("obsidian");
+var LexisRestoreModal = class extends import_obsidian42.Modal {
   constructor(app, plugin, file) {
     super(app);
     this.plugin = plugin;
@@ -14247,7 +14409,7 @@ var LexisRestoreModal = class extends import_obsidian41.Modal {
     keepButton.addEventListener("click", () => {
       void (async () => {
         await this.plugin.setArchived(this.file, false);
-        new import_obsidian41.Notice(this.plugin.t("restore.kept", { word: this.file.basename }));
+        new import_obsidian42.Notice(this.plugin.t("restore.kept", { word: this.file.basename }));
         this.close();
       })();
     });
@@ -14266,7 +14428,7 @@ var LexisRestoreModal = class extends import_obsidian41.Modal {
         delete this.plugin.settings.reviewHistory[this.file.path];
         await this.plugin.saveSettings();
         await this.plugin.rebuildIndex(false);
-        new import_obsidian41.Notice(this.plugin.t("restore.resetDone", { word: this.file.basename }));
+        new import_obsidian42.Notice(this.plugin.t("restore.resetDone", { word: this.file.basename }));
         this.close();
       })();
     });
@@ -14277,9 +14439,9 @@ var LexisRestoreModal = class extends import_obsidian41.Modal {
 };
 
 // src/plugin-base.ts
-var import_obsidian42 = require("obsidian");
+var import_obsidian43 = require("obsidian");
 var errorMessage5 = (error) => error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error";
-var LexisPluginBase = class extends import_obsidian42.Plugin {
+var LexisPluginBase = class extends import_obsidian43.Plugin {
   constructor() {
     super(...arguments);
     this._encPending = [];
@@ -14288,7 +14450,7 @@ var LexisPluginBase = class extends import_obsidian42.Plugin {
 };
 
 // src/plugin-dictionary.ts
-var import_obsidian43 = require("obsidian");
+var import_obsidian44 = require("obsidian");
 var LexisPluginDictionary = class extends LexisPluginBase {
   t(key, vars) {
     return this.i18n ? this.i18n.t(key, vars) : key;
@@ -14429,7 +14591,7 @@ var LexisPluginDictionary = class extends LexisPluginBase {
     for (const dest in out) {
       if (this.inVocabFolder(dest) && dest !== file.path) set.add(dest);
     }
-    return [...set].map((p) => this.app.vault.getAbstractFileByPath(p)).filter((file2) => file2 instanceof import_obsidian43.TFile);
+    return [...set].map((p) => this.app.vault.getAbstractFileByPath(p)).filter((file2) => file2 instanceof import_obsidian44.TFile);
   }
   async findTypedRelations(file) {
     const out = {}, inc = {};
@@ -14449,7 +14611,7 @@ var LexisPluginDictionary = class extends LexisPluginBase {
     for (const src in resolved) {
       if (!this.inVocabFolder(src) || src === file.path || !resolved[src][file.path]) continue;
       const srcFile = this.app.vault.getAbstractFileByPath(src);
-      if (!(srcFile instanceof import_obsidian43.TFile)) continue;
+      if (!(srcFile instanceof import_obsidian44.TFile)) continue;
       try {
         const raw = await this.app.vault.cachedRead(srcFile);
         let matched = false;
@@ -14477,7 +14639,7 @@ var LexisPluginDictionary = class extends LexisPluginBase {
     for (const src in resolved) {
       if (this.inVocabFolder(src) && resolved[src] && resolved[src][file.path]) {
         const sf = this.app.vault.getAbstractFileByPath(src);
-        if (sf instanceof import_obsidian43.TFile) map.set(src, sf.basename);
+        if (sf instanceof import_obsidian44.TFile) map.set(src, sf.basename);
       }
     }
     if (!map.size) return;
@@ -14491,7 +14653,7 @@ var LexisPluginDictionary = class extends LexisPluginBase {
     a.addEventListener("click", (e) => {
       e.preventDefault();
       const f = this.app.vault.getAbstractFileByPath(path);
-      if (f instanceof import_obsidian43.TFile) {
+      if (f instanceof import_obsidian44.TFile) {
         void this.app.workspace.getLeaf(false).openFile(f);
         this.removePopover();
       }
@@ -14553,7 +14715,7 @@ var LexisPluginDictionary = class extends LexisPluginBase {
     if (sourceFile) {
       const curated = await this.getCuratedSourcePaths(wordFile);
       if (curated.has(sourceFile.basename.toLowerCase())) {
-        new import_obsidian43.Notice(this.t("notice.occurrenceExists"));
+        new import_obsidian44.Notice(this.t("notice.occurrenceExists"));
         return true;
       }
     }
@@ -14571,10 +14733,10 @@ var LexisPluginDictionary = class extends LexisPluginBase {
         await this.app.vault.modify(wordFile, apply(d));
       }
       this.recordEncounter(wordFile, "add");
-      new import_obsidian43.Notice(this.t("notice.occurrenceSaved"));
+      new import_obsidian44.Notice(this.t("notice.occurrenceSaved"));
       return true;
     } catch (err) {
-      new import_obsidian43.Notice(this.t("notice.occurrenceFailed", { error: errorMessage5(err) }));
+      new import_obsidian44.Notice(this.t("notice.occurrenceFailed", { error: errorMessage5(err) }));
       return false;
     }
   }
@@ -14585,10 +14747,10 @@ function pluginDictionaryDescriptors() {
 }
 
 // src/plugin-review.ts
-var import_obsidian47 = require("obsidian");
+var import_obsidian48 = require("obsidian");
 
 // src/review-view.ts
-var import_obsidian45 = require("obsidian");
+var import_obsidian46 = require("obsidian");
 
 // src/review-progress-bar.ts
 function renderReviewProgressBar(parent, progress, t) {
@@ -14688,19 +14850,19 @@ var ReviewMobileLayout = class {
 };
 
 // src/review-actions.ts
-var import_obsidian44 = require("obsidian");
+var import_obsidian45 = require("obsidian");
 var errorText = (error) => error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error";
 function renderReviewActions(container, host, view) {
   const skip = container.createEl("button", { cls: "lexis-rv-undo", text: host.t("review.skip") });
   skip.onclick = () => view.skip();
   const more = container.createEl("button", { cls: "lexis-rv-undo", attr: { "aria-label": host.t("review.more") } });
-  (0, import_obsidian44.setIcon)(more, "ellipsis");
+  (0, import_obsidian45.setIcon)(more, "ellipsis");
   more.onclick = (event) => {
     const item = view.queue[view.pos];
     if (!item) return;
     const keys = reviewItemKeys(item);
     const position = view.pos;
-    const menu = new import_obsidian44.Menu();
+    const menu = new import_obsidian45.Menu();
     menu.addItem((entry) => entry.setTitle(host.t("review.lowerPriority")).setIcon("arrow-down").onClick(async () => {
       more.disabled = true;
       try {
@@ -14710,7 +14872,7 @@ function renderReviewActions(container, host, view) {
           view.render();
         }
       } catch (error) {
-        new import_obsidian44.Notice(host.t("review.priorityFailed", { error: errorText(error) }));
+        new import_obsidian45.Notice(host.t("review.priorityFailed", { error: errorText(error) }));
       } finally {
         more.disabled = false;
       }
@@ -14720,7 +14882,7 @@ function renderReviewActions(container, host, view) {
         try {
           await changeReviewPriority(host.settings, keys, false, () => host.saveSettings());
         } catch (error) {
-          new import_obsidian44.Notice(host.t("review.priorityFailed", { error: errorText(error) }));
+          new import_obsidian45.Notice(host.t("review.priorityFailed", { error: errorText(error) }));
         }
       }));
     }
@@ -14825,7 +14987,7 @@ function renderBatchContinuation(parent, options, batch, t, configure) {
 
 // src/review-view.ts
 var errorMessage6 = (error) => error instanceof Error ? error.message : typeof error === "string" ? error : "Unknown error";
-var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderLexisMarkdown2 }) => class LexisReviewView extends import_obsidian45.ItemView {
+var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderLexisMarkdown2 }) => class LexisReviewView extends import_obsidian46.ItemView {
   constructor(leaf, plugin) {
     super(leaf);
     this.batch = null;
@@ -14869,7 +15031,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
       mode: () => this.plugin.settings.reviewLinkMode || "current",
       sourcePath: () => this.currentItem?.file.path || "",
       saveSession: () => this.saveSession(),
-      failed: (error) => new import_obsidian45.Notice(this.plugin.t("review.openLinkFailed", { error: errorMessage6(error) }))
+      failed: (error) => new import_obsidian46.Notice(this.plugin.t("review.openLinkFailed", { error: errorMessage6(error) }))
     }, this, this.contentEl);
     const saved = this.plugin.takeReviewSession(this.leaf);
     if (!saved) {
@@ -15050,7 +15212,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
     this.updateMobileReviewLayout();
     try {
       if (this._comp) this._comp.unload();
-      this._comp = new import_obsidian45.Component();
+      this._comp = new import_obsidian46.Component();
       this._comp.load();
       const item = this.currentItem;
       if (!item) return;
@@ -15086,7 +15248,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
   async grade(g) {
     if (this.grading) return;
     if (!this.revealed) {
-      new import_obsidian45.Notice(this.plugin.t("review.revealFirst"));
+      new import_obsidian46.Notice(this.plugin.t("review.revealFirst"));
       return;
     }
     const item = this.currentItem;
@@ -15115,7 +15277,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
       this.pos++;
       this.render();
     } catch (err) {
-      new import_obsidian45.Notice(this.plugin.t("review.gradeFailed", { error: errorMessage6(err) }));
+      new import_obsidian46.Notice(this.plugin.t("review.gradeFailed", { error: errorMessage6(err) }));
       console.error("[Lexis] grade error", err);
     } finally {
       this.grading = false;
@@ -15124,7 +15286,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
   async undo() {
     const u = this.undoStack.pop();
     if (!u) {
-      new import_obsidian45.Notice(this.plugin.t("review.nothingUndo"));
+      new import_obsidian46.Notice(this.plugin.t("review.nothingUndo"));
       return;
     }
     try {
@@ -15154,7 +15316,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
       this.reviewed = Math.max(0, this.reviewed - 1);
       this.render();
     } catch (err) {
-      new import_obsidian45.Notice(this.plugin.t("review.undoFailed", { error: errorMessage6(err) }));
+      new import_obsidian46.Notice(this.plugin.t("review.undoFailed", { error: errorMessage6(err) }));
     }
   }
   saveSession() {
@@ -15170,7 +15332,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
   }
   async openSource(item) {
     const leaf = await this.reviewNavigation.openFile(item.file);
-    if (item.syntax && leaf.view instanceof import_obsidian45.MarkdownView) {
+    if (item.syntax && leaf.view instanceof import_obsidian46.MarkdownView) {
       const position = { line: item.syntax.line, ch: 0 };
       leaf.view.editor.setCursor(position);
       leaf.view.editor.scrollIntoView({ from: position, to: position }, true);
@@ -15214,7 +15376,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
     wordEl.addClass("lexis-rv-cloze");
     wordEl.empty();
     if (this._frontComp) this._frontComp.unload();
-    this._frontComp = new import_obsidian45.Component();
+    this._frontComp = new import_obsidian46.Component();
     this._frontComp.load();
     const cloze = this.plugin.buildCloze(ex, item.file.basename);
     await renderLexisMarkdown2(this.app, cloze, wordEl, item.file.path, this._frontComp);
@@ -15224,7 +15386,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
     wordEl.empty();
     wordEl.removeClass("is-cloze");
     if (this._frontComp) this._frontComp.unload();
-    this._frontComp = new import_obsidian45.Component();
+    this._frontComp = new import_obsidian46.Component();
     this._frontComp.load();
     let markdown = displayedSyntaxFront(item.syntax.front, item.syntax.kind);
     if (item.syntax.kind === "cloze") {
@@ -15249,7 +15411,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
     if (!this.isContextCard(item) || this.currentItem !== item) return;
     wordEl.empty();
     if (this._frontComp) this._frontComp.unload();
-    this._frontComp = new import_obsidian45.Component();
+    this._frontComp = new import_obsidian46.Component();
     this._frontComp.load();
     await this.plugin.renderNoteInto(wordEl, item.file, this._frontComp, true, true);
   }
@@ -15274,7 +15436,7 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
       this.pos++;
       this.render();
     } catch (err) {
-      new import_obsidian45.Notice(this.plugin.t("review.suspendFailed", { error: errorMessage6(err) }));
+      new import_obsidian46.Notice(this.plugin.t("review.suspendFailed", { error: errorMessage6(err) }));
     }
   }
   renderDone(c) {
@@ -15305,8 +15467,8 @@ var createReviewView = ({ reviewViewType, todayStr, renderLexisMarkdown: renderL
 var LexisReviewView = createReviewView({ reviewViewType: LEXIS_REVIEW_VIEW, todayStr: todayString, renderLexisMarkdown });
 
 // src/review-start-modal.ts
-var import_obsidian46 = require("obsidian");
-var ReviewStartModal = class extends import_obsidian46.Modal {
+var import_obsidian47 = require("obsidian");
+var ReviewStartModal = class extends import_obsidian47.Modal {
   constructor(app, host, options = { dictionaryIds: null, content: "syntax", mode: "cram", batchSize: null, rounds: 1 }, lockedFile) {
     super(app);
     this.host = host;
@@ -15319,9 +15481,9 @@ var ReviewStartModal = class extends import_obsidian46.Modal {
     this.cleanup = mountReviewSetup(this.contentEl, this.app, this.host, this.options, () => {
       start?.setDisabled(!validReviewOptions(this.options));
     }, this.lockedFile);
-    new import_obsidian46.Setting(this.contentEl).addButton((button) => button.setButtonText(this.host.t("setup.savePlan")).onClick(() => {
+    new import_obsidian47.Setting(this.contentEl).addButton((button) => button.setButtonText(this.host.t("setup.savePlan")).onClick(() => {
       if (!validReviewOptions(this.options)) {
-        new import_obsidian46.Notice(this.host.t("setup.invalid"));
+        new import_obsidian47.Notice(this.host.t("setup.invalid"));
         return;
       }
       new ReviewPlanEditor(this.app, this.host, draftReviewPlan(this.options)).open();
@@ -15334,7 +15496,7 @@ var ReviewStartModal = class extends import_obsidian46.Modal {
           this.close();
         } catch {
           button.setDisabled(false);
-          new import_obsidian46.Notice(this.host.t("common.failed"));
+          new import_obsidian47.Notice(this.host.t("common.failed"));
         }
       });
     });
@@ -15406,7 +15568,7 @@ var LexisPluginReview = class extends LexisPluginDictionary {
   }
   // 只记录主动相遇；同一词条与相遇类型在 60 秒内去重。
   recordEncounter(file, type) {
-    if (!(file instanceof import_obsidian47.TFile)) return;
+    if (!(file instanceof import_obsidian48.TFile)) return;
     const k = file.path;
     const now = Date.now();
     const dedupKey = k + ":" + type;
@@ -15485,7 +15647,7 @@ var LexisPluginReview = class extends LexisPluginDictionary {
   // 悬停 = 一次失败的提取(没想起来才要查)。这个词的到期日如果还很远,说明"排期偏晚了",拉近一点提醒尽快复习——
   // 只挪 lexis-due,绝不碰 stability/difficulty,也不伪造一次复习评分(FSRS 内部状态只能由真实复习事件驱动)。
   async hoverFeedback(file) {
-    if (!this.settings.hoverFeedback || !(file instanceof import_obsidian47.TFile)) return;
+    if (!this.settings.hoverFeedback || !(file instanceof import_obsidian48.TFile)) return;
     if (this.readLifecycle(file).archived) return;
     const fm = this.app.metadataCache.getFileCache(file)?.frontmatter || {};
     if (fm["lexis-s"] == null || !fm["lexis-due"]) return;
@@ -15673,7 +15835,7 @@ function pluginReviewDescriptors() {
 
 // src/plugin-entry.ts
 var obsidian7 = __toESM(require("obsidian"));
-var import_obsidian48 = require("obsidian");
+var import_obsidian49 = require("obsidian");
 var LexisPluginEntry = class extends LexisPluginReview {
   sanitizeName(name) {
     return (name || "").replace(/[\\/:*?"<>|#^[\]]/g, "").replace(/\s+/g, " ").trim();
@@ -15691,7 +15853,7 @@ var LexisPluginEntry = class extends LexisPluginReview {
     p = (p || "").trim();
     if (!p) return null;
     const f = this.app.vault.getAbstractFileByPath(p);
-    if (f instanceof import_obsidian48.TFile) {
+    if (f instanceof import_obsidian49.TFile) {
       try {
         return await this.app.vault.read(f);
       } catch {
@@ -15749,7 +15911,7 @@ ${next.slice(info.contentStart)}`;
       return next;
     });
     await this.rebuildIndex(false);
-    new import_obsidian48.Notice(this.t("notice.created", { word: file.basename }));
+    new import_obsidian49.Notice(this.t("notice.created", { word: file.basename }));
   }
   getSelectionSentence(editor) {
     if (!editor) return "";
@@ -15796,7 +15958,7 @@ ${next.slice(info.contentStart)}`;
       word = (sel ? sel.toString() : "").trim();
     }
     if (!word) {
-      new import_obsidian48.Notice(this.t("notice.selectWord"));
+      new import_obsidian49.Notice(this.t("notice.selectWord"));
       return;
     }
     void this.addWordFromSelection(word, editor, view);
@@ -15807,17 +15969,17 @@ ${next.slice(info.contentStart)}`;
     const alias = aliasText && aliasText.normalize("NFKC").toLowerCase() !== clean.normalize("NFKC").toLowerCase() ? aliasText : "";
     const fileName = this.sanitizeName(clean);
     if (!fileName) {
-      new import_obsidian48.Notice(this.t("notice.invalidWord"));
+      new import_obsidian49.Notice(this.t("notice.invalidWord"));
       return;
     }
     const reqFolder = this.normalizeFolder(targetFolder || "");
     const folder = reqFolder && this.dictFolders().includes(reqFolder) ? reqFolder : this.primaryVocabFolder();
     const targetPath = (folder ? folder + "/" : "") + fileName + ".md";
     const target = this.app.vault.getAbstractFileByPath(targetPath);
-    let existing = target instanceof import_obsidian48.TFile ? target : null;
+    let existing = target instanceof import_obsidian49.TFile ? target : null;
     if (!existing) {
       const hit = this.index.get(this.resolveIndexKey(clean));
-      if (hit && hit.file instanceof import_obsidian48.TFile) existing = hit.file;
+      if (hit && hit.file instanceof import_obsidian49.TFile) existing = hit.file;
     }
     const srcFile = options.sourceFile !== void 0 ? options.sourceFile : view && view.file || this.app.workspace.getActiveFile();
     const sentence = options.sentence !== void 0 ? options.sentence : editor ? this.getSelectionSentence(editor) : this.getReadingSentence();
@@ -15827,7 +15989,7 @@ ${next.slice(info.contentStart)}`;
         await this.attachAlias(alias, existing);
         return;
       }
-      new import_obsidian48.Notice(this.t(options.openExisting ? "notice.exists" : "notice.existsNoOpen", { word: existing.basename }));
+      new import_obsidian49.Notice(this.t(options.openExisting ? "notice.exists" : "notice.existsNoOpen", { word: existing.basename }));
       if (options.openExisting) void this.app.workspace.getLeaf(fromPdf ? "tab" : false).openFile(existing);
       return;
     }
@@ -15853,9 +16015,9 @@ ${next.slice(info.contentStart)}`;
       this.recordEncounter(file, "add");
       await this.rebuildIndex(false);
       if (alias && !this.index.has(this.resolveIndexKey(alias))) this.index.set(this.resolveIndexKey(alias), { display: alias, file, isAlias: true, tags: this.getTags(file) });
-      new import_obsidian48.Notice(alias ? this.t("notice.aliasAdded", { alias, word: file.basename }) : this.t(fromPdf ? "notice.addedPdf" : "notice.created", { word: fileName }));
+      new import_obsidian49.Notice(alias ? this.t("notice.aliasAdded", { alias, word: file.basename }) : this.t(fromPdf ? "notice.addedPdf" : "notice.created", { word: fileName }));
     } catch (err) {
-      new import_obsidian48.Notice(this.t("notice.createFailed", { error: errorMessage5(err) }));
+      new import_obsidian49.Notice(this.t("notice.createFailed", { error: errorMessage5(err) }));
     }
   }
 };
@@ -15865,7 +16027,7 @@ function pluginEntryDescriptors() {
 }
 
 // src/annotation-images.ts
-var import_obsidian49 = require("obsidian");
+var import_obsidian50 = require("obsidian");
 var IMAGE_MIME = {
   avif: "image/avif",
   bmp: "image/bmp",
@@ -15893,7 +16055,7 @@ async function vaultImageDataUrl(app, linkPath, sourcePath2) {
   const target = String(linkPath || "").split("|")[0].trim();
   if (!target) return null;
   const file = app.metadataCache.getFirstLinkpathDest(target, sourcePath2);
-  if (!(file instanceof import_obsidian49.TFile)) return null;
+  if (!(file instanceof import_obsidian50.TFile)) return null;
   const mime = IMAGE_MIME[file.extension.toLowerCase()];
   if (!mime) return null;
   const bytes = await app.vault.readBinary(file);
@@ -15906,7 +16068,7 @@ async function vaultImageDataUrl(app, linkPath, sourcePath2) {
 }
 
 // src/main.ts
-var LexisBridge = createBridgeServer({ Notice: import_obsidian50.Notice, Platform: import_obsidian50.Platform });
+var LexisBridge = createBridgeServer({ Notice: import_obsidian51.Notice, Platform: import_obsidian51.Platform });
 var LexisPlugin = class extends LexisPluginBase {
   constructor() {
     super(...arguments);
@@ -15918,7 +16080,7 @@ var LexisPlugin = class extends LexisPluginBase {
     this.i18n = createI18n(() => this.settings.language);
     this.templateProvider = createTemplateProvider({
       app: this.app,
-      TFile: import_obsidian50.TFile,
+      TFile: import_obsidian51.TFile,
       getSettings: () => this.settings,
       normalizeFolder: (folder) => this.normalizeFolder(folder),
       readTemplatePath: (path) => this.readTemplatePath(path)
@@ -15979,7 +16141,7 @@ var LexisPlugin = class extends LexisPluginBase {
     this.registerEvent(this.app.vault.on("delete", refreshData));
     this.register(() => window.clearTimeout(syncTimer));
     this.registerEvent(this.app.workspace.on("file-open", (file) => {
-      if (file instanceof import_obsidian50.TFile && this.inVocabFolder(file.path)) this.recordEncounter(file, "open");
+      if (file instanceof import_obsidian51.TFile && this.inVocabFolder(file.path)) this.recordEncounter(file, "open");
       window.requestAnimationFrame(() => this.syncActivePageHighlightState());
     }));
     this.statusBar = new LexisStatusBar(this, obsidian8.setIcon);
@@ -15989,6 +16151,9 @@ var LexisPlugin = class extends LexisPluginBase {
     this.addCommand(currentFileReviewCommand(this));
     this.addCommand(lookupSelectionCommand(this));
     for (const command of highlightProfileCommands(this)) this.addCommand(command);
+    this.addCommand({ id: "open-highlight-panel", name: this.t("command.panel"), callback: () => {
+      this.openHighlightPanel?.();
+    } });
     this.addCommand({ id: "open-review-log", name: this.t("log.title"), callback: () => this.openReviewLog() });
     this.addCommand({ id: "add-selected-word", name: this.t("command.addSelection"), callback: () => this.addSelectedWordCommand() });
     this.addCommand({ id: "add-term", name: this.t("manualTerm.add"), callback: () => openManualTerm(this) });
@@ -16009,6 +16174,9 @@ var LexisPlugin = class extends LexisPluginBase {
       void this.writeHighlightDiagnostics?.();
     } });
     this.addRibbonIcon("graduation-cap", this.t("ribbon.home"), () => this.openHome());
+    this.addRibbonIcon("layers", this.t("command.panel"), () => {
+      this.openHighlightPanel?.();
+    });
     this.addRibbonIcon("brain", this.t("ribbon.review"), () => this.openHome());
     this.addCommand({
       id: "archive-word",
@@ -16017,7 +16185,7 @@ var LexisPlugin = class extends LexisPluginBase {
         const file = this.app.workspace.getActiveFile();
         if (!file || !this.inVocabFolder(file.path) || this.readLifecycle(file).archived) return false;
         if (checking) return true;
-        void this.setArchived(file, true).then(() => new import_obsidian50.Notice(this.t("notice.archived", { word: file.basename })));
+        void this.setArchived(file, true).then(() => new import_obsidian51.Notice(this.t("notice.archived", { word: file.basename })));
         return true;
       }
     });
@@ -16040,7 +16208,7 @@ var LexisPlugin = class extends LexisPluginBase {
         if (!file || !this.inVocabFolder(file.path)) return false;
         if (checking) return true;
         const pinned = this.readLifecycle(file).pinned;
-        void this.setPinned(file, !pinned).then(() => new import_obsidian50.Notice(this.t(!pinned ? "notice.pinned" : "notice.unpinned", { word: file.basename })));
+        void this.setPinned(file, !pinned).then(() => new import_obsidian51.Notice(this.t(!pinned ? "notice.pinned" : "notice.unpinned", { word: file.basename })));
         return true;
       }
     });
@@ -16050,25 +16218,25 @@ var LexisPlugin = class extends LexisPluginBase {
       callback: async () => {
         const files = this.app.vault.getMarkdownFiles().filter((f) => this.inVocabFolder(f.path) && this.getTags(f).has("\u719F\u6089") && !this.readLifecycle(f).archived && !this.readLifecycle(f).retired);
         if (!files.length) {
-          new import_obsidian50.Notice(this.t("notice.noFamiliar"));
+          new import_obsidian51.Notice(this.t("notice.noFamiliar"));
           return;
         }
         for (const f of files) await this.app.fileManager.processFrontMatter(f, (fm) => {
           fm["lexis-status"] = "archived";
         });
         await this.rebuildIndex(false);
-        new import_obsidian50.Notice(this.t("notice.migrated", { count: files.length }));
+        new import_obsidian51.Notice(this.t("notice.migrated", { count: files.length }));
       }
     });
     this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
-      if (!(file instanceof import_obsidian50.TFile) || !this.inVocabFolder(file.path)) return;
+      if (!(file instanceof import_obsidian51.TFile) || !this.inVocabFolder(file.path)) return;
       const { archived, pinned } = this.readLifecycle(file);
       menu.addItem((it) => it.setTitle(this.t(archived ? "menu.restore" : "menu.archive")).setIcon(archived ? "archive-restore" : "archive").onClick(() => {
         if (archived) new LexisRestoreModal(this.app, this, file).open();
-        else void this.setArchived(file, true).then(() => new import_obsidian50.Notice(this.t("notice.archived", { word: file.basename })));
+        else void this.setArchived(file, true).then(() => new import_obsidian51.Notice(this.t("notice.archived", { word: file.basename })));
       }));
       menu.addItem((it) => it.setTitle(this.t(pinned ? "menu.unpin" : "menu.pin")).setIcon(pinned ? "pin-off" : "pin").onClick(() => {
-        void this.setPinned(file, !pinned).then(() => new import_obsidian50.Notice(this.t(!pinned ? "notice.pinned" : "notice.unpinned", { word: file.basename })));
+        void this.setPinned(file, !pinned).then(() => new import_obsidian51.Notice(this.t(!pinned ? "notice.pinned" : "notice.unpinned", { word: file.basename })));
       }));
     }));
     this.registerView(LEXIS_REVIEW_VIEW, (leaf) => new LexisReviewView(leaf, this));
@@ -16098,10 +16266,10 @@ var LexisPlugin = class extends LexisPluginBase {
       this.syncActivePageHighlightState();
     });
     this.registerEvent(this.app.vault.on("create", (f) => {
-      if (f instanceof import_obsidian50.TFile) this.maybeRebuild(f);
+      if (f instanceof import_obsidian51.TFile) this.maybeRebuild(f);
     }));
     this.registerEvent(this.app.vault.on("delete", (f) => {
-      if (!(f instanceof import_obsidian50.TFile)) return;
+      if (!(f instanceof import_obsidian51.TFile)) return;
       this.deleteEncounterPath(f.path);
       this.maybeRebuild(f);
     }));
@@ -16113,7 +16281,7 @@ var LexisPlugin = class extends LexisPluginBase {
         this.scheduleRebuild();
         this.reviewDashboard.refresh();
       }
-      if (f instanceof import_obsidian50.TFile) {
+      if (f instanceof import_obsidian51.TFile) {
         this.renameEncounterPath(old, f.path);
         this.maybeRebuild(f, old);
         void this.migrateSyntaxCardPath(f, old);
@@ -16121,8 +16289,8 @@ var LexisPlugin = class extends LexisPluginBase {
     }));
     this.registerEvent(this.app.vault.on("modify", (file) => {
       this._occCache.clear();
-      if (file instanceof import_obsidian50.TFile && file.extension === "pdf") this.occurrenceSearch.invalidatePdf(file.path);
-      if (file instanceof import_obsidian50.TFile && this.isInlineSourceFile(file) || this.inlineSourcePaths?.has(file.path)) this.scheduleRebuild();
+      if (file instanceof import_obsidian51.TFile && file.extension === "pdf") this.occurrenceSearch.invalidatePdf(file.path);
+      if (file instanceof import_obsidian51.TFile && this.isInlineSourceFile(file) || this.inlineSourcePaths?.has(file.path)) this.scheduleRebuild();
     }));
     this.registerEvent(this.app.metadataCache.on("changed", (file) => {
       this.maybeRebuild(file);
@@ -16177,7 +16345,7 @@ var LexisPlugin = class extends LexisPluginBase {
       await this.dataStorage.externalSettingsChanged();
       this.refreshAllViews();
     } catch (error) {
-      new import_obsidian50.Notice(`Lexis: ${error instanceof Error ? error.message : "Could not sync configuration"}`, 15e3);
+      new import_obsidian51.Notice(`Lexis: ${error instanceof Error ? error.message : "Could not sync configuration"}`, 15e3);
     }
   }
   async loadStoredSettings() {
@@ -16240,7 +16408,7 @@ var LexisPlugin = class extends LexisPluginBase {
     try {
       await this.dataStorage.initialize(stored);
     } catch (error) {
-      new import_obsidian50.Notice(`Lexis: ${error instanceof Error ? error.message : "Could not load learning data"}`, 15e3);
+      new import_obsidian51.Notice(`Lexis: ${error instanceof Error ? error.message : "Could not load learning data"}`, 15e3);
       throw error;
     }
   }
@@ -16250,13 +16418,13 @@ Object.defineProperties(LexisPlugin.prototype, pluginReviewDescriptors());
 Object.defineProperties(LexisPlugin.prototype, pluginEntryDescriptors());
 Object.defineProperties(LexisPlugin.prototype, createBridgeApi({
   DEFAULT_SETTINGS,
-  TFile: import_obsidian50.TFile,
-  Component: import_obsidian50.Component,
+  TFile: import_obsidian51.TFile,
+  Component: import_obsidian51.Component,
   todayStr: todayString,
   recentReviewDates,
   escapeRe,
   renderLexisMarkdown,
-  finishRenderMath: import_obsidian50.finishRenderMath,
+  finishRenderMath: import_obsidian51.finishRenderMath,
   escHtml: escapeHtml,
   saveAnnotationImage,
   vaultImageDataUrl
@@ -16265,7 +16433,7 @@ Object.defineProperties(LexisPlugin.prototype, createReviewState({ todayStr: tod
 Object.defineProperties(LexisPlugin.prototype, createReviewQueue({ todayStr: todayString }));
 Object.defineProperties(LexisPlugin.prototype, createHighlightEngine({
   FSRS,
-  Notice: import_obsidian50.Notice,
+  Notice: import_obsidian51.Notice,
   boundedSource,
   compactMixedScriptSpacing,
   todayStr: todayString
@@ -16282,20 +16450,20 @@ Object.defineProperties(LexisPlugin.prototype, createReaderUi({
   daysBetween,
   fmtDate: formatDate,
   todayStr: todayString,
-  TFile: import_obsidian50.TFile,
-  Notice: import_obsidian50.Notice,
+  TFile: import_obsidian51.TFile,
+  Notice: import_obsidian51.Notice,
   boundedSource,
   escapeRe,
-  Component: import_obsidian50.Component,
+  Component: import_obsidian51.Component,
   renderLexisMarkdown,
   openRestoreModal: (app, plugin, file) => new LexisRestoreModal(app, plugin, file).open()
 }));
 var LexisSettingTab = createSettingsTab({
   obsidian: obsidian8,
-  PluginSettingTab: import_obsidian50.PluginSettingTab,
-  Setting: import_obsidian50.Setting,
-  Notice: import_obsidian50.Notice,
-  TFolder: import_obsidian50.TFolder,
+  PluginSettingTab: import_obsidian51.PluginSettingTab,
+  Setting: import_obsidian51.Setting,
+  Notice: import_obsidian51.Notice,
+  TFolder: import_obsidian51.TFolder,
   DEFAULT_SETTINGS,
   cssColorToHex,
   createReorderController,

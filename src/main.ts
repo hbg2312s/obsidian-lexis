@@ -170,6 +170,7 @@ class LexisPlugin extends LexisPluginBase {
     this.addCommand(currentFileReviewCommand(this));
     this.addCommand(lookupSelectionCommand(this as unknown as LookupSelectionHost));
     for (const command of highlightProfileCommands(this as unknown as HighlightProfileCommandHost)) this.addCommand(command);
+    this.addCommand({ id: "open-highlight-panel", name: this.t("command.panel"), callback: () => { (this as unknown as { openHighlightPanel?: () => void }).openHighlightPanel?.(); } });
     this.addCommand({ id: "open-review-log", name: this.t("log.title"), callback: () => this.openReviewLog() });
     this.addCommand({ id: "add-selected-word", name: this.t("command.addSelection"), callback: () => this.addSelectedWordCommand() });
     this.addCommand({ id: "add-term", name: this.t("manualTerm.add"), callback: () => openManualTerm(this) });
@@ -188,6 +189,7 @@ class LexisPlugin extends LexisPluginBase {
     });
     this.addCommand({ id: "write-diagnostics", name: "Lexis: 写入运行时诊断（排查用）", callback: () => { void (this as unknown as { writeHighlightDiagnostics?: () => Promise<string> }).writeHighlightDiagnostics?.(); } });
     this.addRibbonIcon("graduation-cap", this.t("ribbon.home"), () => this.openHome());
+    this.addRibbonIcon("layers", this.t("command.panel"), () => { (this as unknown as { openHighlightPanel?: () => void }).openHighlightPanel?.(); });
     this.addRibbonIcon("brain", this.t("ribbon.review"), () => this.openHome());
 
     // ---------- 生命周期命令(归档/恢复/常驻),只对当前打开的词条笔记生效 ----------

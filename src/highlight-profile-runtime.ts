@@ -3,8 +3,8 @@
 import type { HighlightProfile, LexisSettings } from "./types";
 import type { LexisStatusBar } from "./status-bar";
 import type { App } from "obsidian";
-import { Menu, Notice } from "obsidian";
-import { askSettingsTabName } from "./settings-tab-name-modal";
+import { Notice } from "obsidian";
+import { LexisHighlightPanel, type HighlightPanelHost } from "./highlight-panel";
 import { DEFAULT_PROFILE_ID, applyProfile, captureProfile, findProfile, nextProfileId } from "./highlight-profiles";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
@@ -86,32 +86,10 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       new Notice(host.t("profile.switched", { name: this.highlightProfileName() }));
     }
 
-    /** 状态栏上的模式按钮：列出现有模式、直接切到「全部词典」、或把当前开关存成新模式。 */
-    showHighlightProfileMenu(event: MouseEvent): void {
-      const host = this as unknown as HighlightProfileHost;
-      const active = host.settings.activeProfileId || "";
-      const menu = new Menu();
-      menu.addItem((item) => item
-        .setTitle(host.t("profile.all"))
-        .setChecked(active === "")
-        .onClick(() => { void this.setHighlightProfile(""); }));
-      for (const profile of this.highlightProfileList()) {
-        menu.addItem((item) => item
-          .setTitle(profile.name)
-          .setChecked(active === profile.id)
-          .onClick(() => { void this.setHighlightProfile(profile.id); }));
-      }
-      menu.addSeparator();
-      menu.addItem((item) => item
-        .setTitle(host.t("profile.save"))
-        .setIcon("plus")
-        .onClick(() => {
-          void (async () => {
-            const name = await askSettingsTabName(host.app, host.t("profile.save"), "", host.t("common.save"));
-            if (typeof name === "string" && name) await this.captureHighlightProfile(name);
-          })();
-        }));
-      menu.showAtMouseEvent(event);
+    /** 状态栏按钮 / 命令面板入口：打开模式与词典的双栏面板。 */
+    openHighlightPanel(): void {
+      const host = this as unknown as HighlightPanelHost;
+      new LexisHighlightPanel(host.app, host).open();
     }
 
     /** 文件夹白名单；留空表示全库都高亮。 */

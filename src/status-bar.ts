@@ -12,7 +12,7 @@ interface StatusBarRuntime extends Pick<Plugin, "addCommand" | "addStatusBarItem
   t(key: string, vars?: TranslationVars): string;
   saveSettings(): Promise<void>;
   highlightProfileName(): string;
-  showHighlightProfileMenu(event: MouseEvent): void;
+  openHighlightPanel(): void;
 }
 
 type SetIcon = (parent: HTMLElement, iconId: string) => void;
@@ -58,12 +58,11 @@ export class LexisStatusBar {
     profile.setAttribute("role", "button");
     profile.tabIndex = 0;
     this.profileElement = profile;
-    this.plugin.registerDomEvent(profile, "click", (event) => this.plugin.showHighlightProfileMenu(event));
+    this.plugin.registerDomEvent(profile, "click", () => this.plugin.openHighlightPanel());
     this.plugin.registerDomEvent(profile, "keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      const rect = profile.getBoundingClientRect();
-      this.plugin.showHighlightProfileMenu(new MouseEvent("click", { clientX: rect.left, clientY: rect.top }));
+      this.plugin.openHighlightPanel();
     });
     this.plugin.addCommand(this.visibilityCommand());
     this.update();
