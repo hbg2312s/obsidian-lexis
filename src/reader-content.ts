@@ -2,6 +2,7 @@
 
 import type { App, Component as ObsidianComponent, TFile as ObsidianTFile } from "obsidian";
 import { maskSyntaxAnswers } from "./flashcard-syntax";
+import { dropEmptyHeadings } from "./preview-headings";
 import type { LexisEntry, LexisSettings } from "./types";
 import type { TranslationVars } from "./i18n";
 
@@ -55,7 +56,7 @@ function createReaderContent({ boundedSource, Component, renderLexisMarkdown }: 
     }
 
     compactSections(markdown: string): string {
-      return markdown.replace(/^#{2,6}[ \t].*\n(?:[ \t]*\n)*(?=#{1,6}[ \t]|$)/gm, "").trim();
+      return dropEmptyHeadings(markdown);
     }
 
     stripForPreview(content: string): string {
@@ -77,12 +78,17 @@ function createReaderContent({ boundedSource, Component, renderLexisMarkdown }: 
       await renderLexisMarkdown(this.app, markdown, el, file.path, comp);
       const headings = el.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
       const emptyHeadings: HTMLElement[] = [];
-      for (let index = 0; index < headings.length; index++) {
-        const heading = headings[index];
-        const next = headings[index + 1] || null;
+      for (const heading of headings) {
+        const level = Number(heading.tagName.slice(1)) || 6;
         let sibling = heading.nextElementSibling;
         let hasContent = false;
-        while (sibling && sibling !== next) {
+        while (sibling) {
+          const tag = sibling.tagName;
+          if (/^H[1-6]$/.test(tag)) {
+            // 更深层标题说明本节靠子树承载内容；同级或更高层则本节结束。
+            hasContent = Number(tag.slice(1)) > level;
+            break;
+          }
           if ((sibling.textContent || "").trim() || sibling.querySelector(".lexis-section-title,.lexis-curve,.lexis-related,.lexis-occ,.lexis-occ-details,img,svg,video,iframe")) { hasContent = true; break; }
           sibling = sibling.nextElementSibling;
         }

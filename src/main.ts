@@ -36,6 +36,7 @@ import { createSettingsTab } from "./settings-tab";
 import { createReviewState } from "./review-state";
 import { createReviewQueue } from "./review-queue";
 import { currentFileReviewCommand } from "./review-current-file-command";
+import { lookupSelectionCommand, type LookupSelectionHost } from "./lookup-selection";
 import { renameReviewPlanPaths } from "./review-setup-model";
 import { relationBlockSource } from "./relation-sections";
 import { repairReviewHistory } from "./review-scheduler";
@@ -164,6 +165,7 @@ class LexisPlugin extends LexisPluginBase {
     this.addCommand({ id: "rebuild-index", name: this.t("command.rebuild"), callback: () => this.rebuildIndex(true) });
     this.addCommand({ id: "open-review", name: this.t("command.review"), callback: () => this.openHome() });
     this.addCommand(currentFileReviewCommand(this));
+    this.addCommand(lookupSelectionCommand(this as unknown as LookupSelectionHost));
     this.addCommand({ id: "open-review-log", name: this.t("log.title"), callback: () => this.openReviewLog() });
     this.addCommand({ id: "add-selected-word", name: this.t("command.addSelection"), callback: () => this.addSelectedWordCommand() });
     this.addCommand({ id: "add-term", name: this.t("manualTerm.add"), callback: () => openManualTerm(this) });

@@ -303,7 +303,7 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       body.empty();
       const comp = new Component(); comp.load(); this._popoverComp = comp;
       this.renderPopoverControls(meta, corner, body, entry, spanEl);
-      const contentEl = body.createDiv();
+      const contentEl = body.createDiv({ cls: "markdown-rendered" });
       if (entry.inline) await this.renderInlineEntryInto(contentEl, entry, comp);
       else await this.renderNoteInto(contentEl, entry.file, comp);
       if (this._popover !== pop) return;

@@ -1,0 +1,56 @@
+# 本分支的自定义改动（Lexis custom）
+
+本仓库是 [Heptazero/obsidian-lexis](https://github.com/Heptazero/obsidian-lexis) 的定制分支，基线版本 `1.17.30`。
+上游代码保持 MIT 授权，改动同样遵循 `LICENSE`。
+
+- 分支：`custom`
+- 上游：`origin/main`（`git fetch origin && git rebase origin/main` 合入上游改动）
+- 构建：`npm install` → `npm run build`（`tsc --noEmit` + esbuild 产出 `main.js`）
+- 测试：`npm test`（`node --test`，当前 376 项全绿）
+
+## 已完成的改动
+
+### 1. 悬浮预览保留多级标题（并让标题吃主题样式）
+
+问题有两层：
+
+- `compactSections()` 原来用一条正则删掉了"只有子标题、正文挂在更深层标题下"的父标题，
+  于是 `## 释义` + `### 名词` 在卡片里层级塌掉。现在改为按标题层级判断：
+  只有整个子树都没有内容才删（`src/preview-headings.ts`）。
+- 悬浮卡的内容容器原来是一个裸 `div`，不带 `markdown-rendered` 类，
+  Obsidian 主题的标题样式不生效。现在加了该类（`src/reader-ui.ts`）。
+
+渲染后的空标题清理同步改成层级感知（`src/reader-content.ts` 的 `renderNoteInto`）。
+
+### 2. 主动查词命令
+
+新增命令 `lookup-selection`：「主动查词（选中或光标下的词）」。
+
+- 有选区时取选区文本，没有选区时用编辑器自己的词边界取光标所在词；
+- 文本超过 60 字、多行或纯符号则不触发；
+- 命中词典后复用现有的 `showManualLookup()`，在选区位置弹出同一个悬浮卡；
+- 未命中给一条 Notice，不打扰用户。
+
+文件：`src/lookup-selection.ts`、`src/lookup-target.ts`。
+该命令在自动高亮和手动模式下都可用，快捷键在「设置 → 快捷键」里自行绑定。
+
+## 新增文案的位置
+
+新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。
+这样合上游改动时几乎不会碰到 `i18n.ts` 里那几百行文案。
+
+## 测试环境修复
+
+`tests/plugin-lifecycle.test.mjs` 的 esbuild 插件用 `/` 判断路径，在 Windows 上匹配不到文件，
+导致 7 个用例失败。已改为 `/[/\\]/`，并顺带修正从路径取模块名的写法。
+
+## 安装到 vault
+
+```powershell
+# 构建后把三个文件复制进 vault（先备份原文件）
+npm run build
+Copy-Item main.js,manifest.json,styles.css "<vault>\.obsidian\plugins\lexis\" -Force
+```
+
+**注意**：插件自带「检查更新」，点击后会下载上游 release 并覆盖 `main.js` / `manifest.json` / `styles.css`。
+定制版不要点它，或在后续改动里把这个入口改成指向自己的 release。

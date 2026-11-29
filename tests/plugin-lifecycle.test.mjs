@@ -9,8 +9,8 @@ const bundle = await build({ entryPoints: ["src/main.ts"], bundle: true, write: 
   external: ["obsidian", "@codemirror/state", "@codemirror/view"],
   plugins: [{ name: "native-reader-surfaces", setup(api) {
     const services = { "status-bar": "LexisStatusBar", "epub-highlights": "EpubHighlights", "excalidraw-highlights": "ExcalidrawHighlights", "canvas-edge-highlights": "CanvasEdgeHighlights" };
-    api.onLoad({ filter: /\/(status-bar|epub-highlights|excalidraw-highlights|canvas-edge-highlights)\.ts$/ }, ({ path }) => {
-      const key = path.split("/").pop().replace(".ts", "");
+    api.onLoad({ filter: /[/\\](status-bar|epub-highlights|excalidraw-highlights|canvas-edge-highlights)\.ts$/ }, ({ path }) => {
+      const key = path.split(/[/\\]/).pop().replace(".ts", "");
       return { contents: `export class ${services[key]} { mount() {} update() {} start() {} dispose() {} destroy() {} activate() {} close() {} }`, loader: "ts" };
     });
   } }],
