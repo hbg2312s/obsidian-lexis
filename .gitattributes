@@ -3,3 +3,6 @@ main.js linguist-generated=true
 
 # Packaged Zotero releases are binary build artifacts.
 pkg/zotero-extension/dist/*.xpi binary
+
+# Keep sources byte-identical to the upstream checkout so local patches stay reviewable.
+* text=auto eol=lf
