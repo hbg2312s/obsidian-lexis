@@ -38,6 +38,7 @@ import { createReviewQueue } from "./review-queue";
 import { currentFileReviewCommand } from "./review-current-file-command";
 import { lookupSelectionCommand, type LookupSelectionHost } from "./lookup-selection";
 import { normalizePillActions } from "./selection-pill-order";
+import { customCommands, type CustomCommandHost } from "./custom-commands";
 import { createHighlightProfileRuntime } from "./highlight-profile-runtime";
 import { createHighlightDiagnostics } from "./highlight-diagnostics";
 import { highlightProfileCommands, type HighlightProfileCommandHost } from "./highlight-profile-command";
@@ -172,7 +173,7 @@ class LexisPlugin extends LexisPluginBase {
     this.addCommand(currentFileReviewCommand(this));
     this.addCommand(lookupSelectionCommand(this as unknown as LookupSelectionHost));
     for (const command of highlightProfileCommands(this as unknown as HighlightProfileCommandHost)) this.addCommand(command);
-    this.addCommand({ id: "open-highlight-panel", name: this.t("command.panel"), callback: () => { (this as unknown as { openHighlightPanel?: () => void }).openHighlightPanel?.(); } });
+    for (const command of customCommands(this as unknown as CustomCommandHost)) this.addCommand(command);
     this.addCommand({ id: "open-review-log", name: this.t("log.title"), callback: () => this.openReviewLog() });
     this.addCommand({ id: "add-selected-word", name: this.t("command.addSelection"), callback: () => this.addSelectedWordCommand() });
     this.addCommand({ id: "add-term", name: this.t("manualTerm.add"), callback: () => openManualTerm(this) });
@@ -189,7 +190,6 @@ class LexisPlugin extends LexisPluginBase {
         return true;
       },
     });
-    this.addCommand({ id: "write-diagnostics", name: "Lexis: 写入运行时诊断（排查用）", callback: () => { void (this as unknown as { writeHighlightDiagnostics?: () => Promise<string> }).writeHighlightDiagnostics?.(); } });
     this.addRibbonIcon("graduation-cap", this.t("ribbon.home"), () => this.openHome());
     this.addRibbonIcon("layers", this.t("command.panel"), () => { (this as unknown as { openHighlightPanel?: () => void }).openHighlightPanel?.(); });
     this.addRibbonIcon("brain", this.t("ribbon.review"), () => this.openHome());

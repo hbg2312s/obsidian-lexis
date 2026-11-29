@@ -153,6 +153,28 @@
 文件：`src/highlight-profiles.ts`（`profileForFolder` / `effectiveProfile` + 3 项单测）、
 `src/highlight-engine.ts`、`src/highlight-profile-runtime.ts`、`src/highlight-panel.ts`。
 
+### 15. 词条快速搜索
+
+命令 `Lexis: 搜索词条（快速跳转）` 打开一个搜索面板：
+
+- 模糊匹配标题与别名（`prepareFuzzySearch`），空查询按标题排序；
+- 按文件合并别名，行尾显示所属词典；归档词条带「归档」角标；
+- `↑↓` 选择、回车/点击打开（行内词条会跳到它在源文件里的位置）、`Esc` 关闭；
+- 手机上从命令面板唤出即可用，列表高度限制在 52vh 内滚动。
+
+文件：`src/quick-search.ts`、`src/highlight-profile-runtime.ts`（`openQuickSearch`）。
+
+### 16. 单篇忽略高亮（持久化）
+
+命令 `Lexis: 本笔记忽略 Lexis 高亮` 切换当前笔记 frontmatter 里的 `lexis-ignore`：
+
+- 写入后整篇不参与自动高亮，并随笔记同步、重开、手机上一致；
+- 判定在 `highlightAllowedAt()` 入口，阅读模式、实时预览、`refreshAllViews()` 三个面一起生效；
+- 值接受 `true` / `1` / `"true"` / `"yes"`，其它一律视为未忽略。
+
+文件：`src/note-ignore-state.ts`（纯函数 + 3 项单测）、`src/note-ignore-command.ts`、
+`src/highlight-profile-runtime.ts`。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

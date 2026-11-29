@@ -2406,3 +2406,27 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
 .lexis-panel-folders { margin-top: 12px; }
 .lexis-panel-folders h5 { margin: 0 0 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .lexis-panel-folder-input { width: 100%; margin-top: 6px; }
+
+/* 词条快速搜索 */
+.lexis-quick-search-modal { width: min(680px, calc(100vw - 24px)); }
+.lexis-quick-search-content { display: flex; flex-direction: column; gap: 8px; }
+.lexis-quick-search-input { width: 100%; }
+.lexis-quick-search-list { display: flex; flex-direction: column; gap: 2px; max-height: min(52vh, 420px); overflow-y: auto; }
+.lexis-quick-search-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.lexis-quick-search-row:hover,
+.lexis-quick-search-row.is-active { background: var(--background-modifier-hover); }
+.lexis-quick-search-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lexis-quick-search-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lexis-quick-search-alias { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.lexis-quick-search-badge { border: 1px solid var(--background-modifier-border); border-radius: 999px; padding: 0 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.lexis-quick-search-dict { color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
+.lexis-quick-search-empty { color: var(--text-muted); padding: 10px 4px; }
+.lexis-quick-search-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
