@@ -77,6 +77,25 @@
 
 文件：`src/highlight-engine.ts`、`src/highlight-profile-runtime.ts`（`highlightAllowedAt`）。
 
+### 7. 每本词典的「在哪些文件夹显示/隐藏」
+
+词典编辑弹窗（设置 → Lexis → 词典与词源 → 点词典名或铅笔）里新增两项：
+
+- **只在以下文件夹显示**：留空=不限；子文件夹自动包含。
+- **在以下文件夹隐藏**：优先级高于上面那条。
+
+两个字段都是文件夹 chip 列表，输入框带模糊搜索下拉，回车或选中即添加，点 chip 上的 × 删除。
+
+数据落在 `DictionarySetting.showIn` / `hideIn`。判定在 `dictionaryVisibleIn()`（纯函数 + 5 项单测）：
+隐藏优先于显示；拿不到笔记路径（浏览器、PDF 提取）时不限制，避免误伤。
+文档路径从三个入口传进 `highlightVisibleForEntry()`：阅读模式后处理、实时预览装饰、`refreshAllViews()`。
+
+已知边界：PDF / EPUB / Canvas / Excalidraw 的入口拿不到稳定文档路径，这几处暂不受该规则约束。
+
+### 8. 文件夹输入改成可搜索的 chip 编辑器
+
+「只在以下文件夹高亮」原来是多行文本框，现在和其它文件夹字段一致：输入即模糊搜索、下拉选择、chip 展示、点 × 删除。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

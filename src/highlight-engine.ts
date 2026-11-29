@@ -13,8 +13,9 @@ import { resolveEntryColorToken } from "./entry-colors";
 import { automaticHighlighting } from "./highlight-mode";
 import type { EpubHighlights } from "./epub-highlights";
 import { preferredDictionary, type resolveDictionaries } from "./dictionary-sources";
+import { dictionaryVisibleIn } from "./dictionary-visibility";
 
-type HighlightStyleOptions = { external?: boolean; pdf?: boolean };
+type HighlightStyleOptions = { external?: boolean; pdf?: boolean; path?: string };
 // Foreign EPUB documents provide native DOM APIs, not Obsidian's global extensions.
 type NativeTextDocument = Pick<Document, "createTreeWalker" | "createDocumentFragment" | "createTextNode" | "createElement">;
 type HighlightPage = { leaf: WorkspaceLeaf; container: HTMLElement; key: string };
@@ -114,8 +115,12 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     const opacity = Number(opacities[key]);
     return isNaN(opacity) ? null : Math.max(0.1, Math.min(1, opacity));
   }
-  highlightVisibleForEntry(entry: LexisEntry, includeDictionary = true): boolean {
-    if (includeDictionary && this.dictSettingForFile(entry?.file)?.highlight === false) return false;
+  highlightVisibleForEntry(entry: LexisEntry, includeDictionary = true, path?: string | null): boolean {
+    if (includeDictionary) {
+      const dictionary = this.dictSettingForFile(entry?.file);
+      if (dictionary?.highlight === false) return false;
+      if (dictionary && !dictionaryVisibleIn(dictionary, path)) return false;
+    }
     if (!entry?.inline) return true;
     const fileMode = this.inlineClassificationMode() === "file";
     const parents = fileMode ? (this.settings.inlineFileHighlight || {}) : (this.settings.inlineCategoryHighlight || {});
@@ -169,7 +174,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     if (opts && opts.pdf) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
     // 已归档:span 照样包(hover/click 事件代理不能丢),但视觉上完全不显示——跟 PDF 那层"隐形代理"是同一个思路。
     if (entry && entry.archived) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
-    if (entry && !this.highlightVisibleForEntry(entry)) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
+    if (entry && !this.highlightVisibleForEntry(entry, true, opts.path)) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
     const alpha = entry ? this.highlightAlphaForEntry(entry) : this.settings.highlightOpacity;
     const c = this.applyAlpha(color, alpha);
     if (styleKind === "background") return `--lexis-hl-underline:none;--lexis-hl-background:${c};border-radius:3px;padding:0 1px;`;
@@ -228,7 +233,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
           const sections = Array.from(root.querySelectorAll<HTMLElement>(".markdown-preview-section"));
           const targets = sections.length ? sections.filter((section) => !section.parentElement?.closest(".markdown-preview-section")) : [root];
           for (const target of targets) {
-            this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", {}, selfKeys);
+            this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: view.file?.path }, selfKeys);
           }
         });
       }
@@ -249,7 +254,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
     if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;
     const selfKeys = ctx && ctx.sourcePath ? this.selfKeysFor(ctx.sourcePath) : null;
-    this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", {}, selfKeys);
+    this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: ctx?.sourcePath }, selfKeys);
   }
   // 把 el 内文本节点里命中词库的片段包成 <span class="lexis-hl">(供阅读模式 + PDF 复用)。
   // rejectSelector:父元素命中则跳过该文本节点(避免重复包/包进代码块等)。
@@ -337,7 +342,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
             const start = from + match.index;
             const end = start + match[0].length;
             const entry = this.index.get(key);
-            builder.add(start, end, Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry) } }));
+            builder.add(start, end, Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry, { path: filePath }) } }));
             if (match[0].length === 0) regex.lastIndex++;
           }
         }

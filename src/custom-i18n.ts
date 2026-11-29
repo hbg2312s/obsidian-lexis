@@ -26,4 +26,9 @@ export const customMessages: Record<string, { zh: string; en: string }> = {
   "settings.profileCount": { zh: "启用 {count} 个词典", en: "Enables {count} dictionaries" },
   "settings.profileActivate": { zh: "启用", en: "Activate" },
   "settings.profileActive": { zh: "使用中", en: "Active" },
+  "collection.showIn": { zh: "只在以下文件夹显示", en: "Show only in these folders" },
+  "collection.showInHint": { zh: "留空表示不限；子文件夹自动包含。", en: "Blank means everywhere; subfolders are included." },
+  "collection.hideIn": { zh: "在以下文件夹隐藏", en: "Hide in these folders" },
+  "collection.hideInHint": { zh: "优先级高于上面的显示范围。", en: "Takes precedence over the show-only list above." },
+  "collection.folderRulePlaceholder": { zh: "输入或选择文件夹", en: "Type or pick a folder" },
 };

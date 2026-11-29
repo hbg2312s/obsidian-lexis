@@ -40,7 +40,7 @@ interface HighlightSectionContext {
 }
 
 export function renderHighlightSettings(this: HighlightSettingsHost, context: HighlightSectionContext): void {
-  const { Setting, topSection, t, save, refresh, accentHex } = context;
+  const { obsidian, Setting, topSection, t, save, refresh, accentHex } = context;
   const hlSection = topSection("highlight", t("settings.highlight"));
   const highlightSwitch = new Setting(hlSection).setName(t("settings.enableHighlight")).setDesc(t("settings.enableHighlightDesc"));
   const highlightOptions = hlSection.createEl("fieldset", { cls: "lexis-highlight-options" });
@@ -70,16 +70,46 @@ export function renderHighlightSettings(this: HighlightSettingsHost, context: Hi
   new Setting(scopeGroup).setName(t("settings.pdfHighlight")).setDesc(t("settings.pdfHighlightDesc"))
     .addToggle((t) => t.setValue(this.plugin.settings.enablePdfHighlight).onChange(async (v) => { this.plugin.settings.enablePdfHighlight = v; await save(); if (v) this.plugin.setupPdfHighlight(); else { this.plugin.teardownPdfHighlight(); this.plugin.rescanPdfLayers(); } }));
   const folderGate = new Setting(scopeGroup).setName(t("settings.highlightFolders")).setDesc(t("settings.highlightFoldersDesc"));
-  folderGate.addTextArea((area) => {
-    area.setValue(this.plugin.settings.highlightOnlyFolders || "");
-    area.inputEl.rows = 2;
-    area.inputEl.setAttribute("placeholder", t("settings.highlightFoldersPlaceholder"));
-    area.onChange(async (value) => {
-      this.plugin.settings.highlightOnlyFolders = value;
-      await save();
-      (this.plugin as unknown as { refreshAllViews?: () => void }).refreshAllViews?.();
-    });
+  const folderWrap = folderGate.controlEl.createDiv({ cls: "lexis-tag-editor" });
+  const folderChips = folderWrap.createDiv({ cls: "lexis-tag-editor-chips" });
+  const folderAdd = folderWrap.createDiv({ cls: "lexis-tag-editor-add" });
+  const folderInput = new obsidian.TextComponent(folderAdd).setPlaceholder(t("settings.highlightFoldersPlaceholder"));
+  const vaultFolders = () => this.plugin.app.vault.getAllLoadedFiles()
+    .filter((file) => "children" in file)
+    .map((file) => file.path)
+    .filter((path) => path && path !== "/");
+  const currentFolders = () => (this.plugin.settings.highlightOnlyFolders || "")
+    .split(/[,，\n]/)
+    .map((value) => value.trim().replace(/^\/+|\/+$/g, ""))
+    .filter(Boolean);
+  const commitFolders = async (values: string[]) => {
+    this.plugin.settings.highlightOnlyFolders = values.join("\n");
+    await save();
+    (this.plugin as unknown as { refreshAllViews?: () => void }).refreshAllViews?.();
+    renderFolderChips();
+  };
+  const renderFolderChips = () => {
+    folderChips.empty();
+    for (const value of currentFolders()) {
+      const chip = folderChips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: value } });
+      chip.createSpan({ text: value.split("/").pop() || value });
+      chip.createSpan({ cls: "lexis-tag-editor-remove", text: "×" });
+      chip.addEventListener("click", () => { void commitFolders(currentFolders().filter((item) => item !== value)); });
+    }
+  };
+  const addFolder = (value: string) => {
+    const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+    if (!folder || currentFolders().includes(folder)) return;
+    void commitFolders([...currentFolders(), folder]);
+  };
+  folderInput.inputEl.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addFolder(folderInput.getValue());
+    folderInput.setValue("");
   });
+  if (context.hasSuggest) new context.PathSuggest(this.plugin.app, folderInput.inputEl, vaultFolders, addFolder, { fuzzy: true });
+  renderFolderChips();
   const interactionGroup = createSettingsSection(highlightOptions, t("settings.highlightInteraction"), { key: "interaction", collapsible: false }).body;
   const modeSetting = new Setting(interactionGroup).setName(t("settings.highlightMode")).setDesc(t("settings.highlightModeDesc"));
   addCurrentChoice(modeSetting, [

@@ -106,6 +106,40 @@ export class DictionaryEditor extends Modal {
             };
         });
         refreshTemplate();
+        const renderFolderRule = (titleKey: string, hintKey: string, read: () => string[], write: (next: string[]) => void) => {
+            const setting = new Setting(root).setName(t(titleKey)).setDesc(t(hintKey));
+            const wrap = setting.controlEl.createDiv({ cls: "lexis-tag-editor" });
+            const chips = wrap.createDiv({ cls: "lexis-tag-editor-chips" });
+            const addRow = wrap.createDiv({ cls: "lexis-tag-editor-add" });
+            const input = new obsidian.TextComponent(addRow).setPlaceholder(t("collection.folderRulePlaceholder"));
+            const renderChips = () => {
+                chips.empty();
+                for (const value of read()) {
+                    const chip = chips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: value } });
+                    chip.createSpan({ text: value.split("/").pop() || value });
+                    chip.createSpan({ cls: "lexis-tag-editor-remove", text: "×" });
+                    chip.addEventListener("click", () => { write(read().filter((item) => item !== value)); renderChips(); });
+                }
+            };
+            const addFolder = (value: string) => {
+                const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+                if (!folder) return;
+                if (!folders.includes(folder)) return;
+                if (!read().includes(folder)) write([...read(), folder]);
+                input.setValue("");
+                renderChips();
+            };
+            input.onChange(() => {});
+            input.inputEl.addEventListener("keydown", (event) => {
+                if (event.key !== "Enter") return;
+                event.preventDefault();
+                addFolder(input.getValue());
+            });
+            suggest(input.inputEl, () => folders, addFolder);
+            renderChips();
+        };
+        renderFolderRule("collection.showIn", "collection.showInHint", () => this.draft.showIn || [], (next) => { this.draft.showIn = next; });
+        renderFolderRule("collection.hideIn", "collection.hideInHint", () => this.draft.hideIn || [], (next) => { this.draft.hideIn = next; });
         new Setting(root).addButton(button => {
           button.setIcon("check").setTooltip(t("collection.save")).setCta();
           button.buttonEl.setAttribute("aria-label",t("collection.save"));

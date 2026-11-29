@@ -133,6 +133,10 @@ export interface DictionarySetting {
   highlight?: boolean;
   color?: string;
   opacity?: number;
+  /** 只在列出的文件夹（含子文件夹）里显示这本词典的高亮；空=不限。 */
+  showIn?: string[];
+  /** 在这些文件夹里不显示；优先级高于 showIn。 */
+  hideIn?: string[];
 }
 
 export interface DictionarySource {

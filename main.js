@@ -2089,7 +2089,12 @@ var customMessages = {
   "settings.noProfiles": { zh: "\u8FD8\u6CA1\u6709\u6A21\u5F0F\u3002\u7528\u72B6\u6001\u680F\u7684\u6A21\u5F0F\u6309\u94AE\uFF0C\u6216\u547D\u4EE4\u300C\u628A\u5F53\u524D\u8BCD\u5178\u5F00\u5173\u4FDD\u5B58\u4E3A\u9AD8\u4EAE\u6A21\u5F0F\u2026\u300D\u521B\u5EFA\u3002", en: "No modes yet. Use the mode button in the status bar, or the \u201CSave current dictionaries as a highlight mode\u2026\u201D command." },
   "settings.profileCount": { zh: "\u542F\u7528 {count} \u4E2A\u8BCD\u5178", en: "Enables {count} dictionaries" },
   "settings.profileActivate": { zh: "\u542F\u7528", en: "Activate" },
-  "settings.profileActive": { zh: "\u4F7F\u7528\u4E2D", en: "Active" }
+  "settings.profileActive": { zh: "\u4F7F\u7528\u4E2D", en: "Active" },
+  "collection.showIn": { zh: "\u53EA\u5728\u4EE5\u4E0B\u6587\u4EF6\u5939\u663E\u793A", en: "Show only in these folders" },
+  "collection.showInHint": { zh: "\u7559\u7A7A\u8868\u793A\u4E0D\u9650\uFF1B\u5B50\u6587\u4EF6\u5939\u81EA\u52A8\u5305\u542B\u3002", en: "Blank means everywhere; subfolders are included." },
+  "collection.hideIn": { zh: "\u5728\u4EE5\u4E0B\u6587\u4EF6\u5939\u9690\u85CF", en: "Hide in these folders" },
+  "collection.hideInHint": { zh: "\u4F18\u5148\u7EA7\u9AD8\u4E8E\u4E0A\u9762\u7684\u663E\u793A\u8303\u56F4\u3002", en: "Takes precedence over the show-only list above." },
+  "collection.folderRulePlaceholder": { zh: "\u8F93\u5165\u6216\u9009\u62E9\u6587\u4EF6\u5939", en: "Type or pick a folder" }
 };
 
 // src/i18n.ts
@@ -6550,6 +6555,26 @@ function manualLookupEnabled(settings) {
   return settings.enableHighlight && settings.highlightMode === "manual";
 }
 
+// src/dictionary-visibility.ts
+function normalizeFolder(value) {
+  return String(value || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+}
+function folderContains(folder, path) {
+  const scope = normalizeFolder(folder);
+  const target = normalizeFolder(path);
+  if (!scope || !target) return false;
+  return target === scope || target.startsWith(`${scope}/`);
+}
+function dictionaryVisibleIn(rule, path) {
+  const hide = (rule.hideIn || []).filter(Boolean);
+  const show = (rule.showIn || []).filter(Boolean);
+  if (!hide.length && !show.length) return true;
+  if (!path) return true;
+  if (hide.some((folder) => folderContains(folder, path))) return false;
+  if (show.length && !show.some((folder) => folderContains(folder, path))) return false;
+  return true;
+}
+
 // src/highlight-engine.ts
 function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
   class HighlightEngine {
@@ -6596,8 +6621,12 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
       const opacity = Number(opacities[key]);
       return isNaN(opacity) ? null : Math.max(0.1, Math.min(1, opacity));
     }
-    highlightVisibleForEntry(entry, includeDictionary = true) {
-      if (includeDictionary && this.dictSettingForFile(entry?.file)?.highlight === false) return false;
+    highlightVisibleForEntry(entry, includeDictionary = true, path) {
+      if (includeDictionary) {
+        const dictionary = this.dictSettingForFile(entry?.file);
+        if (dictionary?.highlight === false) return false;
+        if (dictionary && !dictionaryVisibleIn(dictionary, path)) return false;
+      }
       if (!entry?.inline) return true;
       const fileMode = this.inlineClassificationMode() === "file";
       const parents = fileMode ? this.settings.inlineFileHighlight || {} : this.settings.inlineCategoryHighlight || {};
@@ -6649,7 +6678,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
       if (entryColor) color = entryColor;
       if (opts && opts.pdf) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
       if (entry && entry.archived) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
-      if (entry && !this.highlightVisibleForEntry(entry)) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
+      if (entry && !this.highlightVisibleForEntry(entry, true, opts.path)) return "--lexis-hl-underline:none;--lexis-hl-background:transparent;";
       const alpha = entry ? this.highlightAlphaForEntry(entry) : this.settings.highlightOpacity;
       const c = this.applyAlpha(color, alpha);
       if (styleKind === "background") return `--lexis-hl-underline:none;--lexis-hl-background:${c};border-radius:3px;padding:0 1px;`;
@@ -6708,7 +6737,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
             const sections = Array.from(root.querySelectorAll(".markdown-preview-section"));
             const targets2 = sections.length ? sections.filter((section) => !section.parentElement?.closest(".markdown-preview-section")) : [root];
             for (const target of targets2) {
-              this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", {}, selfKeys);
+              this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: view.file?.path }, selfKeys);
             }
           });
         }
@@ -6731,7 +6760,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
       if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
       if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;
       const selfKeys = ctx && ctx.sourcePath ? this.selfKeysFor(ctx.sourcePath) : null;
-      this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", {}, selfKeys);
+      this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: ctx?.sourcePath }, selfKeys);
     }
     // 把 el 内文本节点里命中词库的片段包成 <span class="lexis-hl">(供阅读模式 + PDF 复用)。
     // rejectSelector:父元素命中则跳过该文本节点(避免重复包/包进代码块等)。
@@ -6818,7 +6847,7 @@ function createHighlightEngine({ Notice: Notice23, boundedSource: boundedSource2
               const start = from + match.index;
               const end = start + match[0].length;
               const entry = this.index.get(key);
-              builder.add(start, end, import_view.Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry) } }));
+              builder.add(start, end, import_view.Decoration.mark({ class: "lexis-hl", attributes: { "data-lexis-key": key, style: this.inlineStyleForEntry(entry, { path: filePath }) } }));
               if (match[0].length === 0) regex.lastIndex++;
             }
           }
@@ -9303,11 +9332,11 @@ function addAppearanceButton({ app, obsidian: obsidian9, parent, title, state, o
 }
 
 // src/template-provider.ts
-function createTemplateProvider({ app, TFile: TFile10, getSettings, normalizeFolder, readTemplatePath }) {
+function createTemplateProvider({ app, TFile: TFile10, getSettings, normalizeFolder: normalizeFolder2, readTemplatePath }) {
   const lexisPathFor = (folder) => {
     const settings = getSettings();
-    const normalized3 = normalizeFolder(folder);
-    const row = (settings.dicts || []).find((item) => item && normalizeFolder(item.folder) === normalized3);
+    const normalized3 = normalizeFolder2(folder);
+    const row = (settings.dicts || []).find((item) => item && normalizeFolder2(item.folder) === normalized3);
     return (row ? row.template || "" : settings.newWordTemplate || "").trim();
   };
   const templaterPlugin = () => app.plugins?.getPlugin("templater-obsidian") ?? null;
@@ -9315,9 +9344,9 @@ function createTemplateProvider({ app, TFile: TFile10, getSettings, normalizeFol
     const plugin = templaterPlugin();
     if (!plugin?.templater?.write_template_to_file || plugin.settings?.trigger_on_file_creation_mode !== "folder") return null;
     const rules = Array.isArray(plugin.settings.folder_templates) ? plugin.settings.folder_templates : [];
-    let current = normalizeFolder(folder);
+    let current = normalizeFolder2(folder);
     while (current) {
-      const rule = rules.find((item) => normalizeFolder(item?.folder) === current && item?.template);
+      const rule = rules.find((item) => normalizeFolder2(item?.folder) === current && item?.template);
       if (rule) return { plugin, path: rule.template, folder: current };
       const slash = current.lastIndexOf("/");
       current = slash < 0 ? "" : current.slice(0, slash);
@@ -9344,7 +9373,7 @@ var import_obsidian34 = require("obsidian");
 
 // src/settings-highlight-section.ts
 function renderHighlightSettings(context) {
-  const { Setting: Setting15, topSection, t, save, refresh, accentHex } = context;
+  const { obsidian: obsidian9, Setting: Setting15, topSection, t, save, refresh, accentHex } = context;
   const hlSection = topSection("highlight", t("settings.highlight"));
   const highlightSwitch = new Setting15(hlSection).setName(t("settings.enableHighlight")).setDesc(t("settings.enableHighlightDesc"));
   const highlightOptions = hlSection.createEl("fieldset", { cls: "lexis-highlight-options" });
@@ -9384,16 +9413,42 @@ function renderHighlightSettings(context) {
     }
   }));
   const folderGate = new Setting15(scopeGroup).setName(t("settings.highlightFolders")).setDesc(t("settings.highlightFoldersDesc"));
-  folderGate.addTextArea((area) => {
-    area.setValue(this.plugin.settings.highlightOnlyFolders || "");
-    area.inputEl.rows = 2;
-    area.inputEl.setAttribute("placeholder", t("settings.highlightFoldersPlaceholder"));
-    area.onChange(async (value) => {
-      this.plugin.settings.highlightOnlyFolders = value;
-      await save();
-      this.plugin.refreshAllViews?.();
-    });
+  const folderWrap = folderGate.controlEl.createDiv({ cls: "lexis-tag-editor" });
+  const folderChips = folderWrap.createDiv({ cls: "lexis-tag-editor-chips" });
+  const folderAdd = folderWrap.createDiv({ cls: "lexis-tag-editor-add" });
+  const folderInput = new obsidian9.TextComponent(folderAdd).setPlaceholder(t("settings.highlightFoldersPlaceholder"));
+  const vaultFolders = () => this.plugin.app.vault.getAllLoadedFiles().filter((file) => "children" in file).map((file) => file.path).filter((path) => path && path !== "/");
+  const currentFolders = () => (this.plugin.settings.highlightOnlyFolders || "").split(/[,，\n]/).map((value) => value.trim().replace(/^\/+|\/+$/g, "")).filter(Boolean);
+  const commitFolders = async (values) => {
+    this.plugin.settings.highlightOnlyFolders = values.join("\n");
+    await save();
+    this.plugin.refreshAllViews?.();
+    renderFolderChips();
+  };
+  const renderFolderChips = () => {
+    folderChips.empty();
+    for (const value of currentFolders()) {
+      const chip = folderChips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: value } });
+      chip.createSpan({ text: value.split("/").pop() || value });
+      chip.createSpan({ cls: "lexis-tag-editor-remove", text: "\xD7" });
+      chip.addEventListener("click", () => {
+        void commitFolders(currentFolders().filter((item) => item !== value));
+      });
+    }
+  };
+  const addFolder = (value) => {
+    const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+    if (!folder || currentFolders().includes(folder)) return;
+    void commitFolders([...currentFolders(), folder]);
+  };
+  folderInput.inputEl.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addFolder(folderInput.getValue());
+    folderInput.setValue("");
   });
+  if (context.hasSuggest) new context.PathSuggest(this.plugin.app, folderInput.inputEl, vaultFolders, addFolder, { fuzzy: true });
+  renderFolderChips();
   const interactionGroup = createSettingsSection(highlightOptions, t("settings.highlightInteraction"), { key: "interaction", collapsible: false }).body;
   const modeSetting = new Setting15(interactionGroup).setName(t("settings.highlightMode")).setDesc(t("settings.highlightModeDesc"));
   addCurrentChoice(modeSetting, [
@@ -11403,6 +11458,48 @@ var DictionaryEditor = class extends import_obsidian32.Modal {
       };
     });
     refreshTemplate();
+    const renderFolderRule = (titleKey, hintKey, read, write) => {
+      const setting = new import_obsidian32.Setting(root).setName(t(titleKey)).setDesc(t(hintKey));
+      const wrap = setting.controlEl.createDiv({ cls: "lexis-tag-editor" });
+      const chips = wrap.createDiv({ cls: "lexis-tag-editor-chips" });
+      const addRow = wrap.createDiv({ cls: "lexis-tag-editor-add" });
+      const input = new obsidian5.TextComponent(addRow).setPlaceholder(t("collection.folderRulePlaceholder"));
+      const renderChips = () => {
+        chips.empty();
+        for (const value of read()) {
+          const chip = chips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: value } });
+          chip.createSpan({ text: value.split("/").pop() || value });
+          chip.createSpan({ cls: "lexis-tag-editor-remove", text: "\xD7" });
+          chip.addEventListener("click", () => {
+            write(read().filter((item) => item !== value));
+            renderChips();
+          });
+        }
+      };
+      const addFolder = (value) => {
+        const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+        if (!folder) return;
+        if (!folders.includes(folder)) return;
+        if (!read().includes(folder)) write([...read(), folder]);
+        input.setValue("");
+        renderChips();
+      };
+      input.onChange(() => {
+      });
+      input.inputEl.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        addFolder(input.getValue());
+      });
+      suggest(input.inputEl, () => folders, addFolder);
+      renderChips();
+    };
+    renderFolderRule("collection.showIn", "collection.showInHint", () => this.draft.showIn || [], (next) => {
+      this.draft.showIn = next;
+    });
+    renderFolderRule("collection.hideIn", "collection.hideInHint", () => this.draft.hideIn || [], (next) => {
+      this.draft.hideIn = next;
+    });
     new import_obsidian32.Setting(root).addButton((button) => {
       button.setIcon("check").setTooltip(t("collection.save")).setCta();
       button.buttonEl.setAttribute("aria-label", t("collection.save"));
