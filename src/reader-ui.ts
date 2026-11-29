@@ -282,13 +282,22 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     const meta = scroll.createDiv({ cls: "lexis-popover-meta" });
     if (!entry.inline) {
       pop.addClass("has-corner-actions");
-      const archiveBtn = meta.createSpan({ cls: "lexis-popover-archive", text: entry.archived ? `↩ ${this.t("popover.restore")}` : `📦 ${this.t("popover.archive")}` });
-      archiveBtn.setAttribute("title", this.t(entry.archived ? "popover.restoreTitle" : "popover.archiveTitle"));
-      archiveBtn.addEventListener("click", (ev) => {
+      // 「已掌握」复用归档语义：隐去高亮、暂停复习，需要时从主页「归档」分区恢复。
+      const masteredBtn = corner.createEl("button", { cls: "lexis-popover-action", attr: { type: "button" } });
+      obsidian.setIcon(masteredBtn, entry.archived ? "archive-restore" : "check-check");
+      masteredBtn.setAttribute("title", this.t(entry.archived ? "popover.masteredRestore" : "popover.mastered"));
+      masteredBtn.addEventListener("click", (ev) => {
+        ev.preventDefault();
         ev.stopPropagation();
-        if (entry.archived) openRestoreModal(this.app, this, entry.file);
-        else void this.setArchived(entry.file, true).then(() => new Notice(this.t("notice.archived", { word: entry.file.basename })));
-        this.removePopover();
+        if (entry.archived) {
+          openRestoreModal(this.app, this, entry.file);
+          this.removePopover();
+          return;
+        }
+        void this.setArchived(entry.file, true).then(() => {
+          new Notice(this.t("notice.mastered", { word: entry.file.basename }));
+          this.removePopover();
+        });
       });
     }
     const body = scroll.createDiv({ cls: "lexis-popover-body" });

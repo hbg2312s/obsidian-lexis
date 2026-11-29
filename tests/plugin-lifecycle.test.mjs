@@ -11,7 +11,7 @@ const bundle = await build({ entryPoints: ["src/main.ts"], bundle: true, write: 
     const services = { "status-bar": "LexisStatusBar", "epub-highlights": "EpubHighlights", "excalidraw-highlights": "ExcalidrawHighlights", "canvas-edge-highlights": "CanvasEdgeHighlights" };
     api.onLoad({ filter: /[/\\](status-bar|epub-highlights|excalidraw-highlights|canvas-edge-highlights)\.ts$/ }, ({ path }) => {
       const key = path.split(/[/\\]/).pop().replace(".ts", "");
-      return { contents: `export class ${services[key]} { mount() {} update() {} start() {} dispose() {} destroy() {} activate() {} close() {} }`, loader: "ts" };
+      return { contents: `export class ${services[key]} { mount() {} update() {} start() {} dispose() {} destroy() {} activate() {} close() {} rescan() {} refresh() {} }`, loader: "ts" };
     });
   } }],
 });
@@ -22,6 +22,7 @@ function fixture() {
   const document = { body: { classList: { toggle() {}, remove() {} } }, defaultView: clock, addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [] };
   const workspace = {
     containerEl: { ownerDocument: document }, getMostRecentLeaf: () => null,
+    iterateAllLeaves() {},
     on: () => ({}), offref() {}, onLayoutReady(callback) { layoutReady.push(callback); }, getLeavesOfType: () => [],
   };
   class Component {

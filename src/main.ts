@@ -266,7 +266,8 @@ class LexisPlugin extends LexisPluginBase {
 
     this.app.workspace.onLayoutReady(() => {
       this._workspaceDocuments.activateLeaf(this.app.workspace.getMostRecentLeaf());
-      void this.rebuildIndex(false);
+      // 启动时恢复的笔记会在索引就绪前渲染；重建完成后补一次刷新，否则要手动重开笔记才看得到高亮。
+      void this.rebuildIndex(false).then(() => this.refreshAllViews());
       this.reviewCatalog.start();
       this.syncActivePageHighlightState();
     });

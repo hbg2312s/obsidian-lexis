@@ -2068,7 +2068,10 @@ var readerMessages = {
 var customMessages = {
   "command.lookupSelection": { zh: "\u4E3B\u52A8\u67E5\u8BCD\uFF08\u9009\u4E2D\u6216\u5149\u6807\u4E0B\u7684\u8BCD\uFF09", en: "Look up selection or word under cursor" },
   "notice.lookupMissing": { zh: "Lexis\uFF1A\u8BCD\u5178\u91CC\u6CA1\u6709\u300C{word}\u300D", en: "Lexis: no entry for '{word}'" },
-  "notice.lookupFailed": { zh: "Lexis\uFF1A\u6CA1\u80FD\u5728\u9875\u9762\u4E0A\u5B9A\u4F4D\u8FD9\u4E2A\u8BCD", en: "Lexis: could not locate the word on the page" }
+  "notice.lookupFailed": { zh: "Lexis\uFF1A\u6CA1\u80FD\u5728\u9875\u9762\u4E0A\u5B9A\u4F4D\u8FD9\u4E2A\u8BCD", en: "Lexis: could not locate the word on the page" },
+  "popover.mastered": { zh: "\u6807\u4E3A\u5DF2\u638C\u63E1\uFF1A\u9690\u53BB\u9AD8\u4EAE\uFF0C\u968F\u65F6\u53EF\u6062\u590D", en: "Mark as mastered: hide the highlight, restore anytime" },
+  "popover.masteredRestore": { zh: "\u6062\u590D\u663E\u793A\uFF08\u53D6\u6D88\u5F52\u6863\uFF09", en: "Restore highlight (undo archive)" },
+  "notice.mastered": { zh: "\u300C{word}\u300D\u5DF2\u6807\u4E3A\u638C\u63E1\uFF0C\u9AD8\u4EAE\u5DF2\u9690\u53BB\uFF1B\u5728 Lexis \u4E3B\u9875\u7684\u300C\u5F52\u6863\u300D\u5206\u533A\u53EF\u6062\u590D", en: "'{word}' is marked as mastered and its highlight is hidden. Restore it from the Archived section on the Lexis home." }
 };
 
 // src/i18n.ts
@@ -8868,13 +8871,21 @@ ${line}---` + data.slice(fm.index + fm[0].length);
       const meta = scroll.createDiv({ cls: "lexis-popover-meta" });
       if (!entry.inline) {
         pop.addClass("has-corner-actions");
-        const archiveBtn = meta.createSpan({ cls: "lexis-popover-archive", text: entry.archived ? `\u21A9 ${this.t("popover.restore")}` : `\u{1F4E6} ${this.t("popover.archive")}` });
-        archiveBtn.setAttribute("title", this.t(entry.archived ? "popover.restoreTitle" : "popover.archiveTitle"));
-        archiveBtn.addEventListener("click", (ev) => {
+        const masteredBtn = corner.createEl("button", { cls: "lexis-popover-action", attr: { type: "button" } });
+        obsidian4.setIcon(masteredBtn, entry.archived ? "archive-restore" : "check-check");
+        masteredBtn.setAttribute("title", this.t(entry.archived ? "popover.masteredRestore" : "popover.mastered"));
+        masteredBtn.addEventListener("click", (ev) => {
+          ev.preventDefault();
           ev.stopPropagation();
-          if (entry.archived) openRestoreModal(this.app, this, entry.file);
-          else void this.setArchived(entry.file, true).then(() => new Notice22(this.t("notice.archived", { word: entry.file.basename })));
-          this.removePopover();
+          if (entry.archived) {
+            openRestoreModal(this.app, this, entry.file);
+            this.removePopover();
+            return;
+          }
+          void this.setArchived(entry.file, true).then(() => {
+            new Notice22(this.t("notice.mastered", { word: entry.file.basename }));
+            this.removePopover();
+          });
         });
       }
       const body = scroll.createDiv({ cls: "lexis-popover-body" });
@@ -10509,13 +10520,13 @@ function orderSettingsGroups(sections, saved, label, onOrder) {
 function matchesSettingsSearch(text, query) {
   return query.trim().split(/\s+/u).every((part) => Number.isFinite(fuzzyScore(part, text)));
 }
-function createSettingsSearch({ container, tabs, panels, sections, activeTab, t, setIcon: setIcon10, onRefresh }) {
+function createSettingsSearch({ container, tabs, panels, sections, activeTab, t, setIcon: setIcon11, onRefresh }) {
   const search = container.createDiv({ cls: "lexis-settings-search" });
   tabs.before(search);
-  setIcon10(search.createSpan({ cls: "lexis-settings-search-icon" }), "search");
+  setIcon11(search.createSpan({ cls: "lexis-settings-search-icon" }), "search");
   const input = search.createEl("input", { type: "search", attr: { placeholder: t("settings.search"), "aria-label": t("settings.search") } });
   const clear = search.createEl("button", { cls: "lexis-settings-search-clear", attr: { type: "button", "aria-label": t("settings.clearSearch") } });
-  setIcon10(clear, "x");
+  setIcon11(clear, "x");
   const empty = container.createDiv({ cls: "lexis-settings-search-empty", text: t("settings.noSearchResults"), attr: { role: "status" } });
   const folds = /* @__PURE__ */ new Map();
   const refresh = () => {
@@ -13482,9 +13493,9 @@ function statusBarSummary(runtime) {
   });
 }
 var LexisStatusBar = class {
-  constructor(plugin, setIcon10) {
+  constructor(plugin, setIcon11) {
     this.plugin = plugin;
-    this.setIcon = setIcon10;
+    this.setIcon = setIcon11;
     this.element = null;
   }
   mount() {
@@ -15675,7 +15686,7 @@ var LexisPlugin = class extends LexisPluginBase {
     this._excalidrawHighlights.start();
     this.app.workspace.onLayoutReady(() => {
       this._workspaceDocuments.activateLeaf(this.app.workspace.getMostRecentLeaf());
-      void this.rebuildIndex(false);
+      void this.rebuildIndex(false).then(() => this.refreshAllViews());
       this.reviewCatalog.start();
       this.syncActivePageHighlightState();
     });
