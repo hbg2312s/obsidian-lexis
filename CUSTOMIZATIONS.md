@@ -52,6 +52,31 @@
 
 文件：`src/main.ts`。
 
+### 5. 高亮模式：一键切换启用的词典
+
+状态栏多了一个模式按钮（`layers` 图标 + 当前模式名）。点开是菜单：
+
+- 每个已保存的模式（打勾表示当前）；
+- 「全部词典」——把所有词典的开关恢复为开；
+- 「保存当前为模式…」——把当前各词典的开关拍成快照，命名后立即启用。
+
+命令面板里还有两个入口：`切换到下一个高亮模式`、`把当前词典开关保存为高亮模式…`（键盘可用，手机也行）。
+设置 → Lexis → 高亮 → 「高亮模式」里可以启用/删除已保存的模式。
+
+设计取舍：模式就是**词典开关的快照**，切换时直接改各词典的 `highlight` 字段，
+沿用现成的 `highlightVisibleForEntry()` 判定和 `refreshAllViews()` 刷新，不重建索引，
+所以在几千词条的库上切换也是瞬时的。第一次保存模式时，会先把当前状态存成「默认」，方便切回去。
+
+文件：`src/highlight-profiles.ts`（纯函数 + 5 项单测）、`src/highlight-profile-runtime.ts`、
+`src/highlight-profile-command.ts`、`src/status-bar.ts`、`src/settings-highlight-section.ts`。
+
+### 6. 只在指定文件夹高亮
+
+设置 → Lexis → 高亮 → 范围里新增「只在以下文件夹高亮」，每行或逗号分隔，留空表示全库。
+只作用于自动高亮，手动查词不受影响。判定在三个入口处：阅读模式后处理、实时预览装饰、`refreshAllViews()`。
+
+文件：`src/highlight-engine.ts`、`src/highlight-profile-runtime.ts`（`highlightAllowedAt`）。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

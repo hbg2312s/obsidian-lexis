@@ -11,6 +11,8 @@ interface StatusBarRuntime extends Pick<Plugin, "addCommand" | "addStatusBarItem
   bridge: { running: boolean } | null;
   t(key: string, vars?: TranslationVars): string;
   saveSettings(): Promise<void>;
+  highlightProfileName(): string;
+  showHighlightProfileMenu(event: MouseEvent): void;
 }
 
 type SetIcon = (parent: HTMLElement, iconId: string) => void;
@@ -35,6 +37,7 @@ export function statusBarSummary(runtime: Pick<StatusBarRuntime, "settings" | "s
 
 export class LexisStatusBar {
   private element: HTMLElement | null = null;
+  private profileElement: HTMLElement | null = null;
 
   constructor(private readonly plugin: StatusBarRuntime, private readonly setIcon: SetIcon) {}
 
@@ -50,11 +53,36 @@ export class LexisStatusBar {
       event.preventDefault();
       this.toggleExpanded();
     });
+    const profile = this.plugin.addStatusBarItem();
+    profile.addClass("lexis-status-bar-profile");
+    profile.setAttribute("role", "button");
+    profile.tabIndex = 0;
+    this.profileElement = profile;
+    this.plugin.registerDomEvent(profile, "click", (event) => this.plugin.showHighlightProfileMenu(event));
+    this.plugin.registerDomEvent(profile, "keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      const rect = profile.getBoundingClientRect();
+      this.plugin.showHighlightProfileMenu(new MouseEvent("click", { clientX: rect.left, clientY: rect.top }));
+    });
     this.plugin.addCommand(this.visibilityCommand());
     this.update();
   }
 
   update(): void {
+    const profile = this.profileElement;
+    if (profile) {
+      const visible = this.plugin.settings.statusBarVisible !== false;
+      profile.hidden = !visible;
+      if (visible) {
+        const name = this.plugin.highlightProfileName();
+        profile.empty();
+        this.setIcon(profile.createSpan({ cls: "lexis-status-bar-icon" }), "layers");
+        profile.createSpan({ cls: "lexis-status-bar-summary", text: name });
+        profile.setAttribute("aria-label", this.plugin.t("profile.menuAria", { name }));
+        profile.setAttribute("title", this.plugin.t("profile.menuAria", { name }));
+      }
+    }
     const element = this.element;
     if (!element) return;
     const visible = this.plugin.settings.statusBarVisible !== false;

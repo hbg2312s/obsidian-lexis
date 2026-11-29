@@ -140,6 +140,13 @@ export interface DictionarySource {
   value: string;
 }
 
+/** 高亮模式：一组词典的开关快照，可在状态栏一键切换。 */
+export interface HighlightProfile {
+  id: string;
+  name: string;
+  enabled: string[];
+}
+
 export interface TagRule {
   tag: string;
   color?: string;
@@ -217,6 +224,12 @@ export interface LexisSettings {
   settingsCustomTabs: Array<{ id: string; name: string }>;
   enableHighlight: boolean;
   highlightMode: HighlightMode;
+  /** 高亮模式列表；为空表示不启用模式，直接用各词典自己的开关。 */
+  highlightProfiles: HighlightProfile[];
+  /** 当前模式 id；空串表示"全部词典"。 */
+  activeProfileId: string;
+  /** 只在列出的文件夹里高亮（每行/逗号分隔）；空串表示全库。 */
+  highlightOnlyFolders: string;
   enableLivePreview: boolean;
   highlightStyle: HighlightStyle;
   highlightColor: string;

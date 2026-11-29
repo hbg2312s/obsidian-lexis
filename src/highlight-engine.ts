@@ -39,6 +39,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   declare inlineCategories: { name: string; count: number }[];
   declare vocabPaths: Set<string>;
   declare inlineSourcePaths: Set<string>;
+  declare highlightAllowedAt: (path?: string | null) => boolean;
   declare _selfKeysByPath: Map<string, Set<string>>;
   declare _occCache: Map<string, unknown>;
   declare _indexBuildId: number;
@@ -222,6 +223,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
       if (pm?.containerEl) {
         refreshReadingHighlightsInPlace(pm.containerEl, (root) => {
           if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
+          if (!this.highlightAllowedAt(view.file?.path)) return;
           const selfKeys = this.selfKeysFor(view.file?.path || "");
           const sections = Array.from(root.querySelectorAll<HTMLElement>(".markdown-preview-section"));
           const targets = sections.length ? sections.filter((section) => !section.parentElement?.closest(".markdown-preview-section")) : [root];
@@ -244,6 +246,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   // ---------- 阅读模式高亮 ----------
   highlightElement(el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
     if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
+    if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
     if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;
     const selfKeys = ctx && ctx.sourcePath ? this.selfKeysFor(ctx.sourcePath) : null;
     this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", {}, selfKeys);
@@ -309,12 +312,17 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
         const builder = new RangeSetBuilder<Decoration>();
         if (!automaticHighlighting(this.settings) || !this.settings.enableLivePreview || !this._pattern) return builder.finish();
         let selfKeys: Set<string> | null = null;
+        let filePath = "";
         if (editorInfoField) {
           try {
             const info = view.state.field(editorInfoField, false);
-            if (info?.file?.path) selfKeys = this.selfKeysFor(info.file.path);
+            if (info?.file?.path) {
+              filePath = info.file.path;
+              selfKeys = this.selfKeysFor(info.file.path);
+            }
           } catch { /* Some editor states do not expose editorInfoField. */ }
         }
+        if (!this.highlightAllowedAt(filePath)) return builder.finish();
         const regex = new RegExp(this._pattern, "gi");
         for (const { from, to } of view.visibleRanges) {
           const text = view.state.doc.sliceString(from, to);

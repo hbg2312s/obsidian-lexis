@@ -69,6 +69,17 @@ export function renderHighlightSettings(this: HighlightSettingsHost, context: Hi
     .addToggle((t) => t.setValue(this.plugin.settings.enableLivePreview).setDisabled(!this.plugin.liveAvailable).onChange(async (v) => { this.plugin.settings.enableLivePreview = v; await save(); refresh(); }));
   new Setting(scopeGroup).setName(t("settings.pdfHighlight")).setDesc(t("settings.pdfHighlightDesc"))
     .addToggle((t) => t.setValue(this.plugin.settings.enablePdfHighlight).onChange(async (v) => { this.plugin.settings.enablePdfHighlight = v; await save(); if (v) this.plugin.setupPdfHighlight(); else { this.plugin.teardownPdfHighlight(); this.plugin.rescanPdfLayers(); } }));
+  const folderGate = new Setting(scopeGroup).setName(t("settings.highlightFolders")).setDesc(t("settings.highlightFoldersDesc"));
+  folderGate.addTextArea((area) => {
+    area.setValue(this.plugin.settings.highlightOnlyFolders || "");
+    area.inputEl.rows = 2;
+    area.inputEl.setAttribute("placeholder", t("settings.highlightFoldersPlaceholder"));
+    area.onChange(async (value) => {
+      this.plugin.settings.highlightOnlyFolders = value;
+      await save();
+      (this.plugin as unknown as { refreshAllViews?: () => void }).refreshAllViews?.();
+    });
+  });
   const interactionGroup = createSettingsSection(highlightOptions, t("settings.highlightInteraction"), { key: "interaction", collapsible: false }).body;
   const modeSetting = new Setting(interactionGroup).setName(t("settings.highlightMode")).setDesc(t("settings.highlightModeDesc"));
   addCurrentChoice(modeSetting, [
@@ -96,6 +107,35 @@ export function renderHighlightSettings(this: HighlightSettingsHost, context: Hi
   new Setting(styleGroup).setName(t("settings.fadeFloor"))
     .addSlider((s) => s.setLimits(0, 0.9, 0.05).setValue(this.plugin.settings.fadeFloor).onChange(async (v) => { this.plugin.settings.fadeFloor = v; await save(); refresh(); }));
   automaticGroups = [scopeSection.element, styleSection.element];
+  const profilesSection = createSettingsSection(highlightOptions, t("settings.highlightProfiles"), { key: "profiles", collapsible: true });
+  const profilesBody = profilesSection.body;
+  const renderProfiles = () => {
+    profilesBody.empty();
+    const profiles = this.plugin.settings.highlightProfiles || [];
+    if (!profiles.length) {
+      new Setting(profilesBody).setDesc(t("settings.noProfiles"));
+      return;
+    }
+    const host = this.plugin as unknown as {
+      setHighlightProfile?: (id: string) => Promise<void>;
+      statusBar?: { update: () => void };
+    };
+    for (const profile of profiles) {
+      const row = new Setting(profilesBody).setName(profile.name).setDesc(t("settings.profileCount", { count: profile.enabled.length }));
+      row.addButton((button) => button
+        .setButtonText(this.plugin.settings.activeProfileId === profile.id ? t("settings.profileActive") : t("settings.profileActivate"))
+        .setDisabled(this.plugin.settings.activeProfileId === profile.id)
+        .onClick(async () => { await host.setHighlightProfile?.(profile.id); renderProfiles(); }));
+      row.addExtraButton((button) => button.setIcon("trash").setTooltip(t("common.delete")).onClick(async () => {
+        this.plugin.settings.highlightProfiles = (this.plugin.settings.highlightProfiles || []).filter((item) => item.id !== profile.id);
+        if (this.plugin.settings.activeProfileId === profile.id) this.plugin.settings.activeProfileId = "";
+        await save();
+        host.statusBar?.update();
+        renderProfiles();
+      }));
+    }
+  };
+  renderProfiles();
   syncHighlightOptions();
 }
 

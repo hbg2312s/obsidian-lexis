@@ -37,6 +37,8 @@ import { createReviewState } from "./review-state";
 import { createReviewQueue } from "./review-queue";
 import { currentFileReviewCommand } from "./review-current-file-command";
 import { lookupSelectionCommand, type LookupSelectionHost } from "./lookup-selection";
+import { createHighlightProfileRuntime } from "./highlight-profile-runtime";
+import { highlightProfileCommands, type HighlightProfileCommandHost } from "./highlight-profile-command";
 import { renameReviewPlanPaths } from "./review-setup-model";
 import { relationBlockSource } from "./relation-sections";
 import { repairReviewHistory } from "./review-scheduler";
@@ -159,13 +161,14 @@ class LexisPlugin extends LexisPluginBase {
       window.requestAnimationFrame(() => this.syncActivePageHighlightState());
     }));
 
-    this.statusBar = new LexisStatusBar(this, obsidian.setIcon);
+    this.statusBar = new LexisStatusBar(this as unknown as ConstructorParameters<typeof LexisStatusBar>[0], obsidian.setIcon);
     this.statusBar.mount();
 
     this.addCommand({ id: "rebuild-index", name: this.t("command.rebuild"), callback: () => this.rebuildIndex(true) });
     this.addCommand({ id: "open-review", name: this.t("command.review"), callback: () => this.openHome() });
     this.addCommand(currentFileReviewCommand(this));
     this.addCommand(lookupSelectionCommand(this as unknown as LookupSelectionHost));
+    for (const command of highlightProfileCommands(this as unknown as HighlightProfileCommandHost)) this.addCommand(command);
     this.addCommand({ id: "open-review-log", name: this.t("log.title"), callback: () => this.openReviewLog() });
     this.addCommand({ id: "add-selected-word", name: this.t("command.addSelection"), callback: () => this.addSelectedWordCommand() });
     this.addCommand({ id: "add-term", name: this.t("manualTerm.add"), callback: () => openManualTerm(this) });
@@ -404,6 +407,9 @@ class LexisPlugin extends LexisPluginBase {
     if (this.settings.vocabFolders == null) this.settings.vocabFolders = this.settings.vocabFolder != null ? this.settings.vocabFolder : "01-word";
     if (this.settings.excludeTags == null) this.settings.excludeTags = this.settings.excludeTag || "";
     if (this.settings.vocabTags == null) this.settings.vocabTags = "";
+    if (!Array.isArray(this.settings.highlightProfiles)) this.settings.highlightProfiles = [];
+    if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = "";
+    if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = "";
     // 词典表:文件夹来源升级成 [{folder, template}]。从旧 vocabFolders 迁移(模板留空=用全局默认)。
     if (!Array.isArray(this.settings.dicts)) {
       this.settings.dicts = this.parseFolders(this.settings.vocabFolders).map((f) => ({ folder: f, template: "" }));
@@ -446,6 +452,7 @@ Object.defineProperties(LexisPlugin.prototype, createHighlightEngine({
   compactMixedScriptSpacing,
   todayStr,
 }));
+Object.defineProperties(LexisPlugin.prototype, createHighlightProfileRuntime());
 Object.defineProperties(LexisPlugin.prototype, createDocumentHighlights());
 Object.defineProperties(LexisPlugin.prototype, createReaderInteractions());
 Object.defineProperties(LexisPlugin.prototype, createReaderUi({
