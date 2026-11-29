@@ -234,6 +234,8 @@ export interface LexisSettings {
   activeProfileId: string;
   /** 只在列出的文件夹里高亮（每行/逗号分隔）；空串表示全库。 */
   highlightOnlyFolders: string;
+  /** 同一词条在一篇笔记里只高亮第一次出现。 */
+  highlightOncePerNote: boolean;
   enableLivePreview: boolean;
   highlightStyle: HighlightStyle;
   highlightColor: string;

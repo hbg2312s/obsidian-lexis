@@ -110,6 +110,14 @@ export function renderHighlightSettings(this: HighlightSettingsHost, context: Hi
   });
   if (context.hasSuggest) new context.PathSuggest(this.plugin.app, folderInput.inputEl, vaultFolders, addFolder, { fuzzy: true });
   renderFolderChips();
+  new Setting(scopeGroup)
+    .setName(t("settings.highlightOnce"))
+    .setDesc(t("settings.highlightOnceDesc"))
+    .addToggle((toggle) => toggle.setValue(this.plugin.settings.highlightOncePerNote).onChange(async (value) => {
+      this.plugin.settings.highlightOncePerNote = value;
+      await save();
+      (this.plugin as unknown as { refreshAllViews?: () => void }).refreshAllViews?.();
+    }));
   const interactionGroup = createSettingsSection(highlightOptions, t("settings.highlightInteraction"), { key: "interaction", collapsible: false }).body;
   const modeSetting = new Setting(interactionGroup).setName(t("settings.highlightMode")).setDesc(t("settings.highlightModeDesc"));
   addCurrentChoice(modeSetting, [

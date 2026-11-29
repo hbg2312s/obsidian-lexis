@@ -169,6 +169,7 @@ var DEFAULT_SETTINGS = {
   highlightProfiles: [],
   activeProfileId: "",
   highlightOnlyFolders: "",
+  highlightOncePerNote: false,
   enableLivePreview: true,
   highlightStyle: "wavy",
   highlightColor: "",
@@ -2086,6 +2087,8 @@ var customMessages = {
   "settings.highlightFolders": { zh: "\u53EA\u5728\u4EE5\u4E0B\u6587\u4EF6\u5939\u9AD8\u4EAE", en: "Highlight only in these folders" },
   "settings.highlightFoldersDesc": { zh: "\u6BCF\u884C\u6216\u9017\u53F7\u5206\u9694\uFF1B\u7559\u7A7A\u8868\u793A\u5168\u5E93\u9AD8\u4EAE\u3002\u4EC5\u4F5C\u7528\u4E8E\u81EA\u52A8\u9AD8\u4EAE\u3002", en: "One per line or comma separated; blank highlights the whole vault. Applies to automatic highlights only." },
   "settings.highlightFoldersPlaceholder": { zh: "\u6587\u4EF6\u5939/\u5B50\u6587\u4EF6\u5939", en: "folder/subfolder" },
+  "settings.highlightOnce": { zh: "\u6BCF\u7BC7\u53EA\u9AD8\u4EAE\u7B2C\u4E00\u6B21\u51FA\u73B0", en: "Highlight only the first occurrence per note" },
+  "settings.highlightOnceDesc": { zh: "\u540C\u4E00\u4E2A\u8BCD\u6761\u5728\u4E00\u7BC7\u7B14\u8BB0\u91CC\u53EA\u5728\u9996\u6B21\u51FA\u73B0\u5904\u5212\u7EBF\uFF0C\u9605\u8BFB\u66F4\u5B89\u9759\uFF1B\u5173\u95ED\u5219\u6BCF\u5904\u90FD\u6807\u3002", en: "Each entry is highlighted only where it first appears in the note. Turn off to mark every occurrence." },
   "settings.highlightProfiles": { zh: "\u9AD8\u4EAE\u6A21\u5F0F", en: "Highlight modes" },
   "settings.noProfiles": { zh: "\u8FD8\u6CA1\u6709\u6A21\u5F0F\u3002\u7528\u72B6\u6001\u680F\u7684\u6A21\u5F0F\u6309\u94AE\uFF0C\u6216\u547D\u4EE4\u300C\u628A\u5F53\u524D\u8BCD\u5178\u5F00\u5173\u4FDD\u5B58\u4E3A\u9AD8\u4EAE\u6A21\u5F0F\u2026\u300D\u521B\u5EFA\u3002", en: "No modes yet. Use the mode button in the status bar, or the \u201CSave current dictionaries as a highlight mode\u2026\u201D command." },
   "settings.profileCount": { zh: "\u542F\u7528 {count} \u4E2A\u8BCD\u5178", en: "Enables {count} dictionaries" },
@@ -6595,6 +6598,20 @@ function dictionaryVisibleIn(rule, path) {
   return true;
 }
 
+// src/highlight-once.ts
+function firstMatchOffsets(text, pattern, resolveKey) {
+  const offsets = /* @__PURE__ */ new Map();
+  if (!text || !pattern) return offsets;
+  const regex = new RegExp(pattern, "gi");
+  let match;
+  while (match = regex.exec(text)) {
+    const key = resolveKey(match[0]);
+    if (key && !offsets.has(key)) offsets.set(key, match.index);
+    if (!match[0].length) regex.lastIndex++;
+  }
+  return offsets;
+}
+
 // src/highlight-engine.ts
 function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
   class HighlightEngine {
@@ -6754,6 +6771,10 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
             if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
             if (!this.highlightAllowedAt(view.file?.path)) return;
             const selfKeys = this.selfKeysFor(view.file?.path || "");
+            if (this.settings.highlightOncePerNote) {
+              this.wrapMatchesInElement(root, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: view.file?.path }, selfKeys, /* @__PURE__ */ new Set());
+              return;
+            }
             const sections = Array.from(root.querySelectorAll(".markdown-preview-section"));
             const targets2 = sections.length ? sections.filter((section) => !section.parentElement?.closest(".markdown-preview-section")) : [root];
             for (const target of targets2) {
@@ -6779,13 +6800,35 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
       if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
       if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
       if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;
+      if (this.settings.highlightOncePerNote) {
+        const root = el.closest(".markdown-preview-sizer") || el.closest(".markdown-preview-view");
+        if (root) this.scheduleOnceWrap(root, ctx?.sourcePath || "");
+        return;
+      }
       const selfKeys = ctx && ctx.sourcePath ? this.selfKeysFor(ctx.sourcePath) : null;
       this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: ctx?.sourcePath }, selfKeys);
+    }
+    // 「每篇只高亮首次出现」：整篇 DOM 重扫一次，按文档顺序只包第一个命中。
+    scheduleOnceWrap(root, path) {
+      this._onceWrapPaths.set(root, path);
+      const existing = this._onceWrapTimers.get(root);
+      if (existing) window.clearTimeout(existing);
+      const timer = window.setTimeout(() => {
+        this._onceWrapTimers.delete(root);
+        const sourcePath2 = this._onceWrapPaths.get(root) ?? path;
+        if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
+        if (!this.highlightAllowedAt(sourcePath2)) return;
+        const selfKeys = sourcePath2 ? this.selfKeysFor(sourcePath2) : null;
+        refreshReadingHighlightsInPlace(root, (target) => {
+          this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: sourcePath2 }, selfKeys, /* @__PURE__ */ new Set());
+        });
+      }, 250);
+      this._onceWrapTimers.set(root, timer);
     }
     // 把 el 内文本节点里命中词库的片段包成 <span class="lexis-hl">(供阅读模式 + PDF 复用)。
     // rejectSelector:父元素命中则跳过该文本节点(避免重复包/包进代码块等)。
     // excludeKeys:命中这些 key 时只留纯文本不高亮(词条笔记里不高亮自己的标题/别名,但别的词照常高亮)。
-    wrapMatchesInElement(el, rejectSelector, styleOpts = {}, excludeKeys = null) {
+    wrapMatchesInElement(el, rejectSelector, styleOpts = {}, excludeKeys = null, seen = null) {
       if (!this._pattern || !this.index.size) return;
       const doc = el.ownerDocument;
       const regex = new RegExp(this._pattern, "gi");
@@ -6818,6 +6861,12 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
             continue;
           }
           const entry = this.index.get(key);
+          if (seen && seen.has(key)) {
+            frag.appendChild(doc.createTextNode(m[0]));
+            last = m.index + m[0].length;
+            if (m[0].length === 0) regex.lastIndex++;
+            continue;
+          }
           if (entry && !this.highlightVisibleForEntry(entry, true, styleOpts.path)) {
             frag.appendChild(doc.createTextNode(m[0]));
             last = m.index + m[0].length;
@@ -6830,6 +6879,7 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
           span.dataset.lexisKey = key;
           span.setAttribute("style", this.inlineStyleForEntry(entry, styleOpts));
           frag.appendChild(span);
+          if (seen) seen.add(key);
           last = m.index + m[0].length;
           if (m[0].length === 0) regex.lastIndex++;
         }
@@ -6838,6 +6888,15 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
       }
     }
     // ---------- 实时预览高亮 ----------
+    onceFirstOffsets(view) {
+      const doc = view.state.doc;
+      let cached = this._onceOffsets.get(doc);
+      if (!cached) {
+        cached = firstMatchOffsets(view.state.doc.toString(), this._pattern, (value) => this.resolveMatchKey(value));
+        this._onceOffsets.set(doc, cached);
+      }
+      return cached;
+    }
     setupLiveExtension() {
       try {
         const editorInfoField2 = obsidian2.editorInfoField;
@@ -6859,6 +6918,7 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
             }
           }
           if (!this.highlightAllowedAt(filePath)) return builder.finish();
+          const onceOffsets = this.settings.highlightOncePerNote ? this.onceFirstOffsets(view) : null;
           const regex = new RegExp(this._pattern, "gi");
           for (const { from, to } of view.visibleRanges) {
             const text = view.state.doc.sliceString(from, to);
@@ -6872,6 +6932,10 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
               }
               const start = from + match.index;
               const end = start + match[0].length;
+              if (onceOffsets && onceOffsets.get(key) !== start) {
+                if (match[0].length === 0) regex.lastIndex++;
+                continue;
+              }
               const entry = this.index.get(key);
               if (entry && !this.highlightVisibleForEntry(entry, true, filePath)) {
                 if (match[0].length === 0) regex.lastIndex++;
@@ -9479,6 +9543,11 @@ function renderHighlightSettings(context) {
   });
   if (context.hasSuggest) new context.PathSuggest(this.plugin.app, folderInput.inputEl, vaultFolders, addFolder, { fuzzy: true });
   renderFolderChips();
+  new Setting15(scopeGroup).setName(t("settings.highlightOnce")).setDesc(t("settings.highlightOnceDesc")).addToggle((toggle) => toggle.setValue(this.plugin.settings.highlightOncePerNote).onChange(async (value) => {
+    this.plugin.settings.highlightOncePerNote = value;
+    await save();
+    this.plugin.refreshAllViews?.();
+  }));
   const interactionGroup = createSettingsSection(highlightOptions, t("settings.highlightInteraction"), { key: "interaction", collapsible: false }).body;
   const modeSetting = new Setting15(interactionGroup).setName(t("settings.highlightMode")).setDesc(t("settings.highlightModeDesc"));
   addCurrentChoice(modeSetting, [
@@ -16128,6 +16197,9 @@ var LexisPlugin = class extends LexisPluginBase {
     this._encounterStore = new EncounterStore(this.app.vault.adapter, this.settings.dataFolder, deviceId, deviceLabel);
     this._encounterDedup = {};
     this._pageHighlightState = /* @__PURE__ */ new WeakMap();
+    this._onceOffsets = /* @__PURE__ */ new WeakMap();
+    this._onceWrapTimers = /* @__PURE__ */ new WeakMap();
+    this._onceWrapPaths = /* @__PURE__ */ new WeakMap();
     this._reviewSessions = /* @__PURE__ */ new WeakMap();
     try {
       await this.loadEncounters();
@@ -16407,6 +16479,7 @@ var LexisPlugin = class extends LexisPluginBase {
     if (!Array.isArray(this.settings.highlightProfiles)) this.settings.highlightProfiles = [];
     if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = "";
     if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = "";
+    if (typeof this.settings.highlightOncePerNote !== "boolean") this.settings.highlightOncePerNote = false;
     if (!Array.isArray(this.settings.dicts)) {
       this.settings.dicts = this.parseFolders(this.settings.vocabFolders).map((f) => ({ folder: f, template: "" }));
     }

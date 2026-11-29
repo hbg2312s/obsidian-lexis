@@ -14,6 +14,7 @@ import { automaticHighlighting } from "./highlight-mode";
 import type { EpubHighlights } from "./epub-highlights";
 import { preferredDictionary, type resolveDictionaries } from "./dictionary-sources";
 import { dictionaryVisibleIn } from "./dictionary-visibility";
+import { firstMatchOffsets } from "./highlight-once";
 
 type HighlightStyleOptions = { external?: boolean; pdf?: boolean; path?: string };
 // Foreign EPUB documents provide native DOM APIs, not Obsidian's global extensions.
@@ -53,6 +54,9 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   declare liveAvailable: boolean;
   declare _liveRefreshEffect: StateEffectType<void> | null;
   declare _pageHighlightState: WeakMap<WorkspaceLeaf, HighlightPageState>;
+  declare _onceOffsets: WeakMap<object, Map<string, number>>;
+  declare _onceWrapTimers: WeakMap<HTMLElement, number>;
+  declare _onceWrapPaths: WeakMap<HTMLElement, string>;
   declare _canvasEdgeHighlights: CanvasEdgeHighlights;
   declare rescanPdfLayers: () => void;
   declare epubHighlights: Pick<EpubHighlights, "rescan">;
@@ -230,6 +234,10 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
           if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
           if (!this.highlightAllowedAt(view.file?.path)) return;
           const selfKeys = this.selfKeysFor(view.file?.path || "");
+          if (this.settings.highlightOncePerNote) {
+            this.wrapMatchesInElement(root, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: view.file?.path }, selfKeys, new Set<string>());
+            return;
+          }
           const sections = Array.from(root.querySelectorAll<HTMLElement>(".markdown-preview-section"));
           const targets = sections.length ? sections.filter((section) => !section.parentElement?.closest(".markdown-preview-section")) : [root];
           for (const target of targets) {
@@ -253,13 +261,35 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
     if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
     if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;
+    if (this.settings.highlightOncePerNote) {
+      const root = (el.closest(".markdown-preview-sizer") || el.closest(".markdown-preview-view")) as HTMLElement | null;
+      if (root) this.scheduleOnceWrap(root, ctx?.sourcePath || "");
+      return;
+    }
     const selfKeys = ctx && ctx.sourcePath ? this.selfKeysFor(ctx.sourcePath) : null;
     this.wrapMatchesInElement(el, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: ctx?.sourcePath }, selfKeys);
+  }
+  // 「每篇只高亮首次出现」：整篇 DOM 重扫一次，按文档顺序只包第一个命中。
+  scheduleOnceWrap(root: HTMLElement, path: string): void {
+    this._onceWrapPaths.set(root, path);
+    const existing = this._onceWrapTimers.get(root);
+    if (existing) window.clearTimeout(existing);
+    const timer = window.setTimeout(() => {
+      this._onceWrapTimers.delete(root);
+      const sourcePath = this._onceWrapPaths.get(root) ?? path;
+      if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
+      if (!this.highlightAllowedAt(sourcePath)) return;
+      const selfKeys = sourcePath ? this.selfKeysFor(sourcePath) : null;
+      refreshReadingHighlightsInPlace(root, (target) => {
+        this.wrapMatchesInElement(target, "code,pre,a,.lexis-hl,.lexis-popover,.math,.tag", { path: sourcePath }, selfKeys, new Set<string>());
+      });
+    }, 250);
+    this._onceWrapTimers.set(root, timer);
   }
   // 把 el 内文本节点里命中词库的片段包成 <span class="lexis-hl">(供阅读模式 + PDF 复用)。
   // rejectSelector:父元素命中则跳过该文本节点(避免重复包/包进代码块等)。
   // excludeKeys:命中这些 key 时只留纯文本不高亮(词条笔记里不高亮自己的标题/别名,但别的词照常高亮)。
-  wrapMatchesInElement(el: HTMLElement, rejectSelector: string, styleOpts: HighlightStyleOptions = {}, excludeKeys: Set<string> | null = null): void {
+  wrapMatchesInElement(el: HTMLElement, rejectSelector: string, styleOpts: HighlightStyleOptions = {}, excludeKeys: Set<string> | null = null, seen: Set<string> | null = null): void {
     if (!this._pattern || !this.index.size) return;
     const doc: NativeTextDocument = el.ownerDocument;
     const regex = new RegExp(this._pattern, "gi");
@@ -292,6 +322,12 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
           continue;
         }
         const entry = this.index.get(key);
+        if (seen && seen.has(key)) {
+          frag.appendChild(doc.createTextNode(m[0]));
+          last = m.index + m[0].length;
+          if (m[0].length === 0) regex.lastIndex++;
+          continue;
+        }
         if (entry && !this.highlightVisibleForEntry(entry, true, styleOpts.path)) {
           // 模式/词典范围之外的词条直接留纯文本：没有 span 就不会弹卡，也不占事件。
           frag.appendChild(doc.createTextNode(m[0]));
@@ -305,6 +341,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
         span.dataset.lexisKey = key;
         span.setAttribute("style", this.inlineStyleForEntry(entry, styleOpts));
         frag.appendChild(span);
+        if (seen) seen.add(key);
         last = m.index + m[0].length;
         if (m[0].length === 0) regex.lastIndex++;
       }
@@ -315,6 +352,15 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
 
 
   // ---------- 实时预览高亮 ----------
+  onceFirstOffsets(view: EditorView): Map<string, number> {
+    const doc = view.state.doc as unknown as object;
+    let cached = this._onceOffsets.get(doc);
+    if (!cached) {
+      cached = firstMatchOffsets(view.state.doc.toString(), this._pattern, (value) => this.resolveMatchKey(value));
+      this._onceOffsets.set(doc, cached);
+    }
+    return cached;
+  }
   setupLiveExtension() {
     try {
       const editorInfoField = obsidian.editorInfoField;
@@ -335,6 +381,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
           } catch { /* Some editor states do not expose editorInfoField. */ }
         }
         if (!this.highlightAllowedAt(filePath)) return builder.finish();
+        const onceOffsets = this.settings.highlightOncePerNote ? this.onceFirstOffsets(view) : null;
         const regex = new RegExp(this._pattern, "gi");
         for (const { from, to } of view.visibleRanges) {
           const text = view.state.doc.sliceString(from, to);
@@ -348,6 +395,10 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
             }
             const start = from + match.index;
             const end = start + match[0].length;
+            if (onceOffsets && onceOffsets.get(key) !== start) {
+              if (match[0].length === 0) regex.lastIndex++;
+              continue;
+            }
             const entry = this.index.get(key);
             if (entry && !this.highlightVisibleForEntry(entry, true, filePath)) {
               if (match[0].length === 0) regex.lastIndex++;

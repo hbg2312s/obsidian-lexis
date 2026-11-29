@@ -71,6 +71,9 @@ export class LexisPluginBase extends Plugin {
   _encSaveTimer = 0;
   declare _encounterDedup: Record<string, number>;
   declare _pageHighlightState: WeakMap<obsidian.WorkspaceLeaf, { key: string; hidden: boolean }>;
+  declare _onceOffsets: WeakMap<object, Map<string, number>>;
+  declare _onceWrapTimers: WeakMap<HTMLElement, number>;
+  declare _onceWrapPaths: WeakMap<HTMLElement, string>;
   declare _reviewSessions: WeakMap<object, unknown>;
   declare _workspaceDocuments: WorkspaceDocuments;
   declare epubHighlights: EpubHighlights;

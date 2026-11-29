@@ -22,6 +22,8 @@ export const customMessages: Record<string, { zh: string; en: string }> = {
   "settings.highlightFolders": { zh: "只在以下文件夹高亮", en: "Highlight only in these folders" },
   "settings.highlightFoldersDesc": { zh: "每行或逗号分隔；留空表示全库高亮。仅作用于自动高亮。", en: "One per line or comma separated; blank highlights the whole vault. Applies to automatic highlights only." },
   "settings.highlightFoldersPlaceholder": { zh: "文件夹/子文件夹", en: "folder/subfolder" },
+  "settings.highlightOnce": { zh: "每篇只高亮第一次出现", en: "Highlight only the first occurrence per note" },
+  "settings.highlightOnceDesc": { zh: "同一个词条在一篇笔记里只在首次出现处划线，阅读更安静；关闭则每处都标。", en: "Each entry is highlighted only where it first appears in the note. Turn off to mark every occurrence." },
   "settings.highlightProfiles": { zh: "高亮模式", en: "Highlight modes" },
   "settings.noProfiles": { zh: "还没有模式。用状态栏的模式按钮，或命令「把当前词典开关保存为高亮模式…」创建。", en: "No modes yet. Use the mode button in the status bar, or the “Save current dictionaries as a highlight mode…” command." },
   "settings.profileCount": { zh: "启用 {count} 个词典", en: "Enables {count} dictionaries" },

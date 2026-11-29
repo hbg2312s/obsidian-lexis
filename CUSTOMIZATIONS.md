@@ -116,6 +116,19 @@
 
 卡片宽度只有 460px，主题的 H1/H2 显得过大。`styles.css` 里对 `.lexis-popover-body .markdown-rendered` 下的标题做了缩放（1.35 / 1.18 / 1.06 em），主题的其余样式不变。
 
+### 12. 每篇笔记只高亮第一次出现
+
+设置 → Lexis → 高亮 → 范围里的「每篇只高亮第一次出现」开关（默认关）。
+
+- **阅读模式**：不再逐块处理，而是把整篇 `.markdown-preview-sizer` 的 DOM 重扫一次（250ms 去抖），
+  按文档顺序只包第一个命中，所以分节渲染、懒加载都不会让顺序错乱。
+- **实时预览**：CM6 只能拿到可视区域的匹配，所以先用 `firstMatchOffsets()` 把整篇 doc 扫一遍，
+  得到每个词条首次出现的字符偏移（按 doc 版本缓存在 `WeakMap` 里），只有偏移等于首次位置的匹配才加装饰。
+- **范围之外**：PDF / EPUB / Canvas 仍按原来的逐处高亮，因为它们的内容不在 Obsidian 的 doc 模型里。
+- 切开关时调 `refreshAllViews()`：阅读模式整体重扫，实时预览派发刷新 effect。
+
+文件：`src/highlight-once.ts`（纯函数 + 4 项单测）、`src/highlight-engine.ts`、`src/settings-highlight-section.ts`。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

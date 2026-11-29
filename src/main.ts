@@ -140,6 +140,7 @@ class LexisPlugin extends LexisPluginBase {
     this._encounterStore = new EncounterStore(this.app.vault.adapter, this.settings.dataFolder, deviceId, deviceLabel);
     this._encounterDedup = {};
     this._pageHighlightState = new WeakMap();
+    this._onceOffsets = new WeakMap(); this._onceWrapTimers = new WeakMap(); this._onceWrapPaths = new WeakMap();
     this._reviewSessions = new WeakMap();
     try { await this.loadEncounters(); }
     catch (error) { console.warn("[Lexis] Cannot load encounter history", error); }
@@ -416,6 +417,7 @@ class LexisPlugin extends LexisPluginBase {
     if (!Array.isArray(this.settings.highlightProfiles)) this.settings.highlightProfiles = [];
     if (typeof this.settings.activeProfileId !== "string") this.settings.activeProfileId = "";
     if (typeof this.settings.highlightOnlyFolders !== "string") this.settings.highlightOnlyFolders = "";
+    if (typeof this.settings.highlightOncePerNote !== "boolean") this.settings.highlightOncePerNote = false;
     // 词典表:文件夹来源升级成 [{folder, template}]。从旧 vocabFolders 迁移(模板留空=用全局默认)。
     if (!Array.isArray(this.settings.dicts)) {
       this.settings.dicts = this.parseFolders(this.settings.vocabFolders).map((f) => ({ folder: f, template: "" }));
