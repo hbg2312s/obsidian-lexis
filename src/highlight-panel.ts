@@ -5,6 +5,7 @@ import type { DictionarySetting, HighlightProfile, LexisSettings } from "./types
 import { enabledKeys, profileMatches } from "./highlight-profiles";
 import { dictionaryName } from "./dictionary-sources";
 import { askSettingsTabName } from "./settings-tab-name-modal";
+import { FolderSuggest } from "./folder-suggest";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
 
@@ -74,12 +75,13 @@ export class LexisHighlightPanel extends Modal {
     modes.createEl("h4", { text: t("panel.modes") });
     const modeList = modes.createDiv({ cls: "lexis-panel-list" });
     const activeId = this.host.settings.activeProfileId || "";
-    const addModeRow = (id: string, name: string, detail: string | null) => {
+    const addModeRow = (id: string, name: string, detail: string | null, auto = false) => {
       const row = modeList.createDiv({ cls: `lexis-panel-mode${id === activeId ? " is-active" : ""}` });
       row.setAttribute("role", "button");
       row.tabIndex = 0;
       const label = row.createDiv({ cls: "lexis-panel-mode-label" });
       label.createSpan({ cls: "lexis-panel-mode-name", text: name });
+      if (auto) label.createSpan({ cls: "lexis-panel-mode-auto", text: t("panel.autoBadge") });
       if (detail) label.createSpan({ cls: "lexis-panel-mode-detail", text: detail });
       const apply = () => { void (async () => { await this.host.setHighlightProfile(id); this.render(); })(); };
       row.addEventListener("click", apply);
@@ -87,7 +89,7 @@ export class LexisHighlightPanel extends Modal {
     };
     addModeRow("", t("profile.all"), t("panel.allDetail"));
     for (const profile of this.host.highlightProfileList()) {
-      addModeRow(profile.id, profile.name, t("panel.profileDetail", { count: (profile.enabled || []).length }));
+      addModeRow(profile.id, profile.name, t("panel.profileDetail", { count: (profile.enabled || []).length }), !!profile.folders?.length);
     }
 
     const actions = modes.createDiv({ cls: "lexis-panel-actions" });
@@ -126,6 +128,44 @@ export class LexisHighlightPanel extends Modal {
       modes.createDiv({ cls: "lexis-panel-note", text: t("panel.dirty", { name: profile.name }) });
     }
 
+    /* ---------- 左栏下部：该模式的自动文件夹 ---------- */
+    if (profile) {
+      const foldersBox = modes.createDiv({ cls: "lexis-panel-folders" });
+      foldersBox.createEl("h5", { text: t("panel.autoFolders") });
+      foldersBox.createDiv({ cls: "lexis-panel-note", text: t("panel.autoFoldersHint") });
+      const chips = foldersBox.createDiv({ cls: "lexis-tag-editor-chips" });
+      const input = foldersBox.createEl("input", { cls: "lexis-panel-folder-input", attr: { type: "text", placeholder: t("collection.folderRulePlaceholder") } });
+      const folders = () => (profile.folders || []).slice();
+      const commit = (next: string[]) => { void (async () => {
+        profile.folders = next;
+        await this.host.saveSettings();
+        this.host.refreshAllViews();
+        this.host.statusBar?.update();
+        this.render();
+      })(); };
+      const renderChips = () => {
+        chips.empty();
+        for (const folder of profile.folders || []) {
+          const chip = chips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: folder } });
+          chip.createSpan({ text: folder.split("/").pop() || folder });
+          chip.createSpan({ cls: "lexis-tag-editor-remove", text: "×" });
+          chip.addEventListener("click", () => commit(folders().filter((item) => item !== folder)));
+        }
+      };
+      const add = (value: string) => {
+        const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+        if (!folder || folders().includes(folder)) return;
+        commit([...folders(), folder]);
+      };
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        add(input.value);
+      });
+      new FolderSuggest(this.host.app, input, () => this.vaultFolders(), (value) => { add(value); });
+      renderChips();
+    }
+
     /* ---------- 右栏：词典 ---------- */
     const dicts = wrap.createDiv({ cls: "lexis-panel-col" });
     dicts.createEl("h4", { text: t("panel.dictionaries") });
@@ -154,6 +194,13 @@ export class LexisHighlightPanel extends Modal {
     const footer = content.createDiv({ cls: "lexis-panel-footer" });
     const done = footer.createEl("button", { text: t("panel.done"), cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
+  }
+
+  private vaultFolders(): string[] {
+    return this.host.app.vault.getAllLoadedFiles()
+      .filter((file) => "children" in file)
+      .map((file) => file.path)
+      .filter((path) => path && path !== "/");
   }
 
   private ruleText(dictionary: DictionarySetting): string {

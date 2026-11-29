@@ -2079,6 +2079,10 @@ var customMessages = {
   "notice.mastered": { zh: "\u300C{word}\u300D\u5DF2\u6807\u4E3A\u638C\u63E1\uFF0C\u9AD8\u4EAE\u5DF2\u9690\u53BB\uFF1B\u5728 Lexis \u4E3B\u9875\u7684\u300C\u5F52\u6863\u300D\u5206\u533A\u53EF\u6062\u590D", en: "'{word}' is marked as mastered and its highlight is hidden. Restore it from the Archived section on the Lexis home." },
   "profile.all": { zh: "\u5168\u90E8\u8BCD\u5178\uFF08\u5168\u5F00\uFF09", en: "All dictionaries (all on)" },
   "profile.openPanelAria": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u5F53\u524D\uFF1A{name}\uFF09", en: "Open the highlight panel (current: {name})" },
+  "profile.autoName": { zh: "\u81EA\u52A8\uFF1A{name}", en: "Auto: {name}" },
+  "panel.autoBadge": { zh: "\u81EA\u52A8", en: "Auto" },
+  "panel.autoFolders": { zh: "\u8FDB\u5165\u8FD9\u4E9B\u6587\u4EF6\u5939\u65F6\u81EA\u52A8\u542F\u7528", en: "Auto-activate in these folders" },
+  "panel.autoFoldersHint": { zh: "\u7559\u7A7A\u8868\u793A\u53EA\u80FD\u624B\u52A8\u5207\u6362\uFF1B\u591A\u4E2A\u6A21\u5F0F\u547D\u4E2D\u65F6\u53D6\u6700\u957F\u6587\u4EF6\u5939\u3002", en: "Leave empty to activate manually only. The longest matching folder wins." },
   "profile.default": { zh: "\u9ED8\u8BA4", en: "Default" },
   "profile.save": { zh: "\u4FDD\u5B58\u5F53\u524D\u4E3A\u6A21\u5F0F\u2026", en: "Save current as a mode\u2026" },
   "profile.menuAria": { zh: "\u9AD8\u4EAE\u6A21\u5F0F\uFF1A{name}\uFF08\u70B9\u51FB\u5207\u6362\uFF09", en: "Highlight mode: {name} (click to switch)" },
@@ -2115,7 +2119,7 @@ var customMessages = {
   "panel.unnamed": { zh: "\u672A\u547D\u540D\u8BCD\u5178", en: "Unnamed dictionary" },
   "panel.showIn": { zh: "\u4EC5\u663E\u793A\u4E8E {folders}", en: "Only in {folders}" },
   "panel.hideIn": { zh: "\u9690\u85CF\u4E8E {folders}", en: "Hidden in {folders}" },
-  "panel.dictionaryHint": { zh: "\u52FE\u9009\u5373\u65F6\u751F\u6548\uFF1B\u60F3\u56FA\u5B9A\u6210\u4E00\u5957\u5C31\u5B58\u6210\u6A21\u5F0F\u3002", en: "Toggles apply immediately; save them as a mode to reuse." },
+  "panel.dictionaryHint": { zh: "\u52FE\u9009\u5373\u65F6\u751F\u6548\uFF1B\u60F3\u56FA\u5B9A\u6210\u4E00\u5957\u5C31\u5B58\u6210\u6A21\u5F0F\u3002\u6587\u4EF6\u5939\u81EA\u52A8\u6A21\u5F0F\u6309\u6A21\u5F0F\u81EA\u5DF1\u7684\u5217\u8868\u751F\u6548\uFF0C\u8FD9\u91CC\u7684\u52FE\u9009\u53EA\u662F\u624B\u52A8/\u57FA\u51C6\u72B6\u6001\u3002", en: "Toggles apply immediately; save them as a mode to reuse. Folder auto-modes follow their own list; these toggles are the manual/base state." },
   "panel.done": { zh: "\u5B8C\u6210", en: "Done" },
   "command.panel": { zh: "\u6253\u5F00\u9AD8\u4EAE\u9762\u677F\uFF08\u6A21\u5F0F\u4E0E\u8BCD\u5178\uFF09", en: "Open the highlight panel (modes and dictionaries)" },
   "maintenance.customBuild": { zh: "\u81EA\u5B9A\u4E49\u5206\u652F\uFF1A\u5DF2\u7981\u7528\u4E0A\u6E38\u66F4\u65B0\uFF0C\u907F\u514D\u8986\u76D6\u5B9A\u5236\u6784\u5EFA", en: "Custom build: upstream updates are disabled so local changes survive" },
@@ -6626,6 +6630,71 @@ function firstMatchOffsets(text, pattern, resolveKey) {
   return offsets;
 }
 
+// src/highlight-profiles.ts
+function dictionaryKey(dictionary, index = 0) {
+  const id = String(dictionary?.id || "").trim();
+  if (id) return id;
+  const folder = String(dictionary?.folder || "").trim();
+  return folder || `dictionary-${index}`;
+}
+function captureProfile(dictionaries, id, name) {
+  const enabled = [];
+  dictionaries.forEach((dictionary, index) => {
+    if (dictionary.highlight === false) return;
+    enabled.push(dictionaryKey(dictionary, index));
+  });
+  return { id, name, enabled };
+}
+function applyProfile(profile, dictionaries) {
+  const enabled = new Set(profile.enabled || []);
+  dictionaries.forEach((dictionary, index) => {
+    dictionary.highlight = enabled.has(dictionaryKey(dictionary, index));
+  });
+}
+function findProfile(profiles, id) {
+  if (!id) return null;
+  return profiles.find((profile) => profile.id === id) || null;
+}
+function enabledKeys(dictionaries) {
+  const keys = [];
+  dictionaries.forEach((dictionary, index) => {
+    if (dictionary.highlight === false) return;
+    keys.push(dictionaryKey(dictionary, index));
+  });
+  return keys;
+}
+function profileMatches(profile, keys) {
+  const current = new Set(keys);
+  const saved = new Set(profile.enabled || []);
+  if (current.size !== saved.size) return false;
+  for (const key of current) if (!saved.has(key)) return false;
+  return true;
+}
+function profileForFolder(profiles, path) {
+  if (!path) return null;
+  let best = null;
+  let bestLength = -1;
+  for (const profile of profiles) {
+    for (const folder of profile.folders || []) {
+      const scope = String(folder || "").trim();
+      if (!scope || !folderContains(scope, path)) continue;
+      if (scope.length > bestLength) {
+        best = profile;
+        bestLength = scope.length;
+      }
+    }
+  }
+  return best;
+}
+function effectiveProfile(profiles, activeId, path) {
+  return profileForFolder(profiles, path) ?? findProfile(profiles, activeId);
+}
+function nextProfileId(profiles, currentId) {
+  const ids = ["", ...profiles.map((profile) => profile.id)];
+  const index = ids.indexOf(currentId || "");
+  return ids[(index + 1) % ids.length] ?? "";
+}
+
 // src/highlight-engine.ts
 function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2, compactMixedScriptSpacing: compactMixedScriptSpacing2, todayStr }) {
   class HighlightEngine {
@@ -6675,7 +6744,12 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
     highlightVisibleForEntry(entry, includeDictionary = true, path) {
       if (includeDictionary) {
         const dictionary = this.dictSettingForFile(entry?.file);
-        if (dictionary?.highlight === false) return false;
+        const profiles = Array.isArray(this.settings.highlightProfiles) ? this.settings.highlightProfiles : [];
+        const profile = profiles.length ? effectiveProfile(profiles, this.settings.activeProfileId || "", path) : null;
+        const key = dictionary ? dictionaryKey(dictionary) : "";
+        if (profile) {
+          if (key && !(profile.enabled || []).includes(key)) return false;
+        } else if (dictionary?.highlight === false) return false;
         if (dictionary && !dictionaryVisibleIn(dictionary, path)) return false;
       }
       if (!entry?.inline) return true;
@@ -6764,9 +6838,11 @@ function createHighlightEngine({ Notice: Notice24, boundedSource: boundedSource2
       const page = this.currentHighlightPage(leaf);
       if (!page) {
         leaf?.view?.containerEl?.classList?.remove("lexis-page-highlights-hidden");
+        this.statusBar?.update();
         return;
       }
       this.applyPageHighlightState(page, this.pageHighlightState(page));
+      this.statusBar?.update();
     }
     toggleCurrentPageHighlights(page = this.currentHighlightPage()) {
       if (!page) return;
@@ -12716,54 +12792,6 @@ var import_obsidian37 = require("obsidian");
 
 // src/highlight-panel.ts
 var import_obsidian36 = require("obsidian");
-
-// src/highlight-profiles.ts
-function dictionaryKey(dictionary, index = 0) {
-  const id = String(dictionary?.id || "").trim();
-  if (id) return id;
-  const folder = String(dictionary?.folder || "").trim();
-  return folder || `dictionary-${index}`;
-}
-function captureProfile(dictionaries, id, name) {
-  const enabled = [];
-  dictionaries.forEach((dictionary, index) => {
-    if (dictionary.highlight === false) return;
-    enabled.push(dictionaryKey(dictionary, index));
-  });
-  return { id, name, enabled };
-}
-function applyProfile(profile, dictionaries) {
-  const enabled = new Set(profile.enabled || []);
-  dictionaries.forEach((dictionary, index) => {
-    dictionary.highlight = enabled.has(dictionaryKey(dictionary, index));
-  });
-}
-function findProfile(profiles, id) {
-  if (!id) return null;
-  return profiles.find((profile) => profile.id === id) || null;
-}
-function enabledKeys(dictionaries) {
-  const keys = [];
-  dictionaries.forEach((dictionary, index) => {
-    if (dictionary.highlight === false) return;
-    keys.push(dictionaryKey(dictionary, index));
-  });
-  return keys;
-}
-function profileMatches(profile, keys) {
-  const current = new Set(keys);
-  const saved = new Set(profile.enabled || []);
-  if (current.size !== saved.size) return false;
-  for (const key of current) if (!saved.has(key)) return false;
-  return true;
-}
-function nextProfileId(profiles, currentId) {
-  const ids = ["", ...profiles.map((profile) => profile.id)];
-  const index = ids.indexOf(currentId || "");
-  return ids[(index + 1) % ids.length] ?? "";
-}
-
-// src/highlight-panel.ts
 var LexisHighlightPanel = class extends import_obsidian36.Modal {
   constructor(app, host) {
     super(app);
@@ -12808,12 +12836,13 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
     modes.createEl("h4", { text: t("panel.modes") });
     const modeList = modes.createDiv({ cls: "lexis-panel-list" });
     const activeId = this.host.settings.activeProfileId || "";
-    const addModeRow = (id, name, detail) => {
+    const addModeRow = (id, name, detail, auto = false) => {
       const row = modeList.createDiv({ cls: `lexis-panel-mode${id === activeId ? " is-active" : ""}` });
       row.setAttribute("role", "button");
       row.tabIndex = 0;
       const label = row.createDiv({ cls: "lexis-panel-mode-label" });
       label.createSpan({ cls: "lexis-panel-mode-name", text: name });
+      if (auto) label.createSpan({ cls: "lexis-panel-mode-auto", text: t("panel.autoBadge") });
       if (detail) label.createSpan({ cls: "lexis-panel-mode-detail", text: detail });
       const apply = () => {
         void (async () => {
@@ -12831,7 +12860,7 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
     };
     addModeRow("", t("profile.all"), t("panel.allDetail"));
     for (const profile2 of this.host.highlightProfileList()) {
-      addModeRow(profile2.id, profile2.name, t("panel.profileDetail", { count: (profile2.enabled || []).length }));
+      addModeRow(profile2.id, profile2.name, t("panel.profileDetail", { count: (profile2.enabled || []).length }), !!profile2.folders?.length);
     }
     const actions = modes.createDiv({ cls: "lexis-panel-actions" });
     const saveButton = actions.createEl("button", { text: t("panel.saveAs"), cls: "mod-cta" });
@@ -12872,6 +12901,46 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
     if (profile && !this.matchesActiveProfile()) {
       modes.createDiv({ cls: "lexis-panel-note", text: t("panel.dirty", { name: profile.name }) });
     }
+    if (profile) {
+      const foldersBox = modes.createDiv({ cls: "lexis-panel-folders" });
+      foldersBox.createEl("h5", { text: t("panel.autoFolders") });
+      foldersBox.createDiv({ cls: "lexis-panel-note", text: t("panel.autoFoldersHint") });
+      const chips = foldersBox.createDiv({ cls: "lexis-tag-editor-chips" });
+      const input = foldersBox.createEl("input", { cls: "lexis-panel-folder-input", attr: { type: "text", placeholder: t("collection.folderRulePlaceholder") } });
+      const folders = () => (profile.folders || []).slice();
+      const commit = (next) => {
+        void (async () => {
+          profile.folders = next;
+          await this.host.saveSettings();
+          this.host.refreshAllViews();
+          this.host.statusBar?.update();
+          this.render();
+        })();
+      };
+      const renderChips = () => {
+        chips.empty();
+        for (const folder of profile.folders || []) {
+          const chip = chips.createEl("button", { cls: "lexis-tag-editor-chip", attr: { type: "button", title: folder } });
+          chip.createSpan({ text: folder.split("/").pop() || folder });
+          chip.createSpan({ cls: "lexis-tag-editor-remove", text: "\xD7" });
+          chip.addEventListener("click", () => commit(folders().filter((item) => item !== folder)));
+        }
+      };
+      const add = (value) => {
+        const folder = String(value || "").trim().replace(/^\/+|\/+$/g, "");
+        if (!folder || folders().includes(folder)) return;
+        commit([...folders(), folder]);
+      };
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        add(input.value);
+      });
+      new FolderSuggest(this.host.app, input, () => this.vaultFolders(), (value) => {
+        add(value);
+      });
+      renderChips();
+    }
     const dicts = wrap.createDiv({ cls: "lexis-panel-col" });
     dicts.createEl("h4", { text: t("panel.dictionaries") });
     const dictList = dicts.createDiv({ cls: "lexis-panel-list" });
@@ -12900,6 +12969,9 @@ var LexisHighlightPanel = class extends import_obsidian36.Modal {
     const done = footer.createEl("button", { text: t("panel.done"), cls: "mod-cta" });
     done.addEventListener("click", () => this.close());
   }
+  vaultFolders() {
+    return this.host.app.vault.getAllLoadedFiles().filter((file) => "children" in file).map((file) => file.path).filter((path) => path && path !== "/");
+  }
   ruleText(dictionary) {
     const parts = [];
     if (dictionary.showIn?.length) parts.push(this.host.t("panel.showIn", { folders: dictionary.showIn.join("\u3001") }));
@@ -12919,9 +12991,12 @@ function createHighlightProfileRuntime() {
       const host = this;
       return findProfile(this.highlightProfileList(), host.settings.activeProfileId || "");
     }
-    /** 状态栏/菜单显示用的当前模式名。 */
+    /** 状态栏/菜单显示用的当前模式名：文件夹自动模式优先。 */
     highlightProfileName() {
       const host = this;
+      const path = host.app.workspace.getActiveFile()?.path || "";
+      const folderProfile = profileForFolder(this.highlightProfileList(), path);
+      if (folderProfile) return host.t("profile.autoName", { name: folderProfile.name });
       return this.activeHighlightProfile()?.name || host.t("profile.all");
     }
     /** 套用一个模式；传空串表示「全部词典」，即所有词典都恢复高亮。 */

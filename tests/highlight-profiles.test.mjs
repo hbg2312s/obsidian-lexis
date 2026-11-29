@@ -67,3 +67,33 @@ test("profileMatches flags edits after a mode was applied", async () => {
   assert.equal(profileMatches(profile, []), false);
   assert.equal(profileMatches(profile, ["dictionary-b"]), false);
 });
+
+test("a folder profile applies to its folder and subfolders", async () => {
+  const { profileForFolder } = await loadProfiles();
+  const profiles = [
+    { id: "cn", name: "中文", enabled: ["dictionary-a"], folders: ["语料/中文"] },
+    { id: "jp", name: "日语", enabled: ["dictionary-b"], folders: ["语料/日语"] },
+  ];
+  assert.equal(profileForFolder(profiles, "语料/中文/阅读.md")?.id, "cn");
+  assert.equal(profileForFolder(profiles, "语料/日语/a.md")?.id, "jp");
+  assert.equal(profileForFolder(profiles, "别处/a.md"), null);
+  assert.equal(profileForFolder(profiles, ""), null);
+});
+
+test("the longest matching folder wins", async () => {
+  const { profileForFolder } = await loadProfiles();
+  const profiles = [
+    { id: "wide", name: "宽", enabled: [], folders: ["语料"] },
+    { id: "narrow", name: "窄", enabled: [], folders: ["语料/中文"] },
+  ];
+  assert.equal(profileForFolder(profiles, "语料/中文/x.md")?.id, "narrow");
+  assert.equal(profileForFolder(profiles, "语料/日语/x.md")?.id, "wide");
+});
+
+test("effectiveProfile prefers folders and falls back to the manual mode", async () => {
+  const { effectiveProfile } = await loadProfiles();
+  const profiles = [{ id: "auto", name: "自动", enabled: [], folders: ["语料"] }, { id: "manual", name: "手动", enabled: [] }];
+  assert.equal(effectiveProfile(profiles, "manual", "语料/a.md")?.id, "auto");
+  assert.equal(effectiveProfile(profiles, "manual", "别处/a.md")?.id, "manual");
+  assert.equal(effectiveProfile(profiles, "", "别处/a.md"), null);
+});

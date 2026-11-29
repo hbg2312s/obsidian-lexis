@@ -140,6 +140,19 @@
 文件：`src/selection-pill-order.ts`（`normalizePillActions` + 4 项单测）、`src/reader-interactions.ts`、
 `src/settings-selection-pill.ts`、`src/settings-reader-section.ts`。
 
+### 14. 进入文件夹自动切模式
+
+模式可以带一组 `folders`（面板里选中模式后，在左栏下方添加文件夹 chip）：
+
+- 笔记落在某个模式的文件夹里（含子文件夹）时，自动按该模式的词典列表渲染；多个命中取最长前缀。
+- 不在任何文件夹里时，退回手动选中的模式；手动模式为「全部词典（全开）」时不额外过滤。
+- 判定按**每篇笔记的路径**做，不依赖全局 activeProfileId，所以分屏里两边各用各的模式。
+- 状态栏名字会显示「自动：某模式」，切到该文件夹里的笔记时自动更新。
+- 模式生效时它的词典列表说了算，不再看各词典自己的开关；面板右侧的勾选只影响手动/基准状态（面板底部有说明）。
+
+文件：`src/highlight-profiles.ts`（`profileForFolder` / `effectiveProfile` + 3 项单测）、
+`src/highlight-engine.ts`、`src/highlight-profile-runtime.ts`、`src/highlight-panel.ts`。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

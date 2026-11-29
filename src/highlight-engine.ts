@@ -15,6 +15,7 @@ import type { EpubHighlights } from "./epub-highlights";
 import { preferredDictionary, type resolveDictionaries } from "./dictionary-sources";
 import { dictionaryVisibleIn } from "./dictionary-visibility";
 import { firstMatchOffsets } from "./highlight-once";
+import { dictionaryKey, effectiveProfile } from "./highlight-profiles";
 
 type HighlightStyleOptions = { external?: boolean; pdf?: boolean; path?: string };
 // Foreign EPUB documents provide native DOM APIs, not Obsidian's global extensions.
@@ -122,7 +123,13 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   highlightVisibleForEntry(entry: LexisEntry, includeDictionary = true, path?: string | null): boolean {
     if (includeDictionary) {
       const dictionary = this.dictSettingForFile(entry?.file);
-      if (dictionary?.highlight === false) return false;
+      const profiles = Array.isArray(this.settings.highlightProfiles) ? this.settings.highlightProfiles : [];
+      const profile = profiles.length ? effectiveProfile(profiles, this.settings.activeProfileId || "", path) : null;
+      const key = dictionary ? dictionaryKey(dictionary) : "";
+      if (profile) {
+        // 模式生效时它说了算：模式里没启用的词典一律不显示。
+        if (key && !(profile.enabled || []).includes(key)) return false;
+      } else if (dictionary?.highlight === false) return false;
       if (dictionary && !dictionaryVisibleIn(dictionary, path)) return false;
     }
     if (!entry?.inline) return true;
@@ -213,9 +220,11 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     const page = this.currentHighlightPage(leaf);
     if (!page) {
       leaf?.view?.containerEl?.classList?.remove("lexis-page-highlights-hidden");
+      this.statusBar?.update();
       return;
     }
     this.applyPageHighlightState(page, this.pageHighlightState(page));
+    this.statusBar?.update();
   }
   toggleCurrentPageHighlights(page: HighlightPage | null = this.currentHighlightPage()): void {
     if (!page) return;

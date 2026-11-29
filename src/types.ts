@@ -149,6 +149,8 @@ export interface HighlightProfile {
   id: string;
   name: string;
   enabled: string[];
+  /** 进入这些文件夹（含子文件夹）时自动套用本模式；空表示只能手动启用。 */
+  folders?: string[];
 }
 
 export interface TagRule {

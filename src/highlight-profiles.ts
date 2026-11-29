@@ -1,6 +1,7 @@
 "use strict";
 
 import type { DictionarySetting, HighlightProfile } from "./types";
+import { folderContains } from "./dictionary-visibility";
 
 export const DEFAULT_PROFILE_ID = "profile-default";
 
@@ -52,6 +53,29 @@ export function profileMatches(profile: HighlightProfile, keys: string[]): boole
   if (current.size !== saved.size) return false;
   for (const key of current) if (!saved.has(key)) return false;
   return true;
+}
+
+/** 笔记落在哪个"文件夹模式"里；多个命中时取最长的文件夹前缀。 */
+export function profileForFolder(profiles: HighlightProfile[], path?: string | null): HighlightProfile | null {
+  if (!path) return null;
+  let best: HighlightProfile | null = null;
+  let bestLength = -1;
+  for (const profile of profiles) {
+    for (const folder of profile.folders || []) {
+      const scope = String(folder || "").trim();
+      if (!scope || !folderContains(scope, path)) continue;
+      if (scope.length > bestLength) {
+        best = profile;
+        bestLength = scope.length;
+      }
+    }
+  }
+  return best;
+}
+
+/** 按路径决定生效模式：文件夹模式优先，否则用手动选中的模式。 */
+export function effectiveProfile(profiles: HighlightProfile[], activeId: string, path?: string | null): HighlightProfile | null {
+  return profileForFolder(profiles, path) ?? findProfile(profiles, activeId);
 }
 
 /** 下一个模式 id（含"全部词典"的空 id），用于命令面板循环切换。 */

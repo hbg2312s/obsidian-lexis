@@ -5,7 +5,7 @@ import type { LexisStatusBar } from "./status-bar";
 import type { App } from "obsidian";
 import { Notice } from "obsidian";
 import { LexisHighlightPanel, type HighlightPanelHost } from "./highlight-panel";
-import { applyProfile, captureProfile, findProfile, nextProfileId } from "./highlight-profiles";
+import { applyProfile, captureProfile, findProfile, nextProfileId, profileForFolder } from "./highlight-profiles";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
 
@@ -38,9 +38,12 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       return findProfile(this.highlightProfileList(), host.settings.activeProfileId || "");
     }
 
-    /** 状态栏/菜单显示用的当前模式名。 */
+    /** 状态栏/菜单显示用的当前模式名：文件夹自动模式优先。 */
     highlightProfileName(): string {
       const host = this as unknown as HighlightProfileHost;
+      const path = host.app.workspace.getActiveFile()?.path || "";
+      const folderProfile = profileForFolder(this.highlightProfileList(), path);
+      if (folderProfile) return host.t("profile.autoName", { name: folderProfile.name });
       return this.activeHighlightProfile()?.name || host.t("profile.all");
     }
 
