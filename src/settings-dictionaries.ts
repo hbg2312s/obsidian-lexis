@@ -33,7 +33,7 @@ export function renderDictionarySettings(container: HTMLElement, plugin: Setting
             const edit = () => new DictionaryEditor(plugin.app, plugin, dictionary, async (next) => { plugin.settings.dicts[index] = next; await changed(); render(); }).open();
             name.onclick = edit;
             info.createDiv({ cls: "lexis-dim lexis-collection-sources", text: dictionarySources(dictionary).map(sourceLabel).join(" · ") });
-            new obsidian.ToggleComponent(row).setTooltip(t("settings.showDictionaryHighlight")).setValue(dictionary.highlight !== false).onChange(async (value) => { dictionary.highlight = value; await plugin.saveSettings(); plugin.refreshAllViews(); });
+            new obsidian.ToggleComponent(row).setTooltip(t("settings.showDictionaryHighlight")).setValue(dictionary.highlight !== false).onChange(async (value) => { dictionary.highlight = value; (plugin as unknown as { syncDictionaryBaseline?: () => void }).syncDictionaryBaseline?.(); await plugin.saveSettings(); plugin.refreshAllViews(); });
             addAppearanceButton({ app: plugin.app, obsidian, parent: row, title: t("settings.dictionaryAppearance"), labels,
                 state: () => ({ color: dictionary.color || plugin.settings.highlightColor || accent, opacity: Number(dictionary.opacity ?? plugin.settings.highlightOpacity) }),
                 onChange: async (patch) => { Object.assign(dictionary, patch); await plugin.saveSettings(); plugin.refreshAllViews(); },

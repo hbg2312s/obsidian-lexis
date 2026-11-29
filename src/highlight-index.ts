@@ -20,6 +20,7 @@ interface HighlightIndexDependencies {
 
 function createHighlightIndex({ Notice, boundedSource, compactMixedScriptSpacing, todayStr }: HighlightIndexDependencies): PropertyDescriptorMap {
   class HighlightIndex {
+    declare _timings: Record<string, number>;
     declare app: App;
     declare settings: LexisSettings;
     declare index: Map<string, LexisEntry>;
@@ -155,6 +156,7 @@ function createHighlightIndex({ Notice, boundedSource, compactMixedScriptSpacing
     }
 
     async rebuildIndex(notify: boolean): Promise<LexisStats> {
+      const startedAt = Date.now();
       this._dictionaryScopes = null;
       const buildId = (this._indexBuildId || 0) + 1;
       this._indexBuildId = buildId;
@@ -251,6 +253,10 @@ function createHighlightIndex({ Notice, boundedSource, compactMixedScriptSpacing
       this.reviewDashboard?.refresh();
       this.marginNoteExport?.schedule();
       this.refreshAllViews();
+      this._timings = this._timings || {};
+      this._timings.indexBuildMs = Date.now() - startedAt;
+      this._timings.indexBuildAt = Date.now();
+      this._timings.indexEntries = words;
       if (notify) {
         const aliasPart = this.settings.includeAliases ? this.t("notice.aliasCount", { count: aliases }) : "";
         const folderCount = this.dictFolders().length;

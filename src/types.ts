@@ -232,12 +232,16 @@ export interface LexisSettings {
   highlightMode: HighlightMode;
   /** 高亮模式列表；为空表示不启用模式，直接用各词典自己的开关。 */
   highlightProfiles: HighlightProfile[];
-  /** 当前模式 id；空串表示"全部词典"。 */
+  /** 当前模式 id；空串表示"不套用模式"（按各词典自己的开关）。 */
   activeProfileId: string;
+  /** 未套用模式时各词典的开关快照，首次切模式前记录，供"不套用模式"还原。 */
+  dictionaryBaseline?: string[];
   /** 只在列出的文件夹里高亮（每行/逗号分隔）；空串表示全库。 */
   highlightOnlyFolders: string;
   /** 同一词条在一篇笔记里只高亮第一次出现。 */
   highlightOncePerNote: boolean;
+  /** 排查用：启动完成后把运行时诊断写到 dataFolder/diagnostics.json。 */
+  writeDiagnosticsOnStartup: boolean;
   enableLivePreview: boolean;
   highlightStyle: HighlightStyle;
   highlightColor: string;

@@ -54,6 +54,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   declare bridge: { running: boolean } | null;
   declare liveAvailable: boolean;
   declare _liveRefreshEffect: StateEffectType<void> | null;
+  declare _timings: Record<string, number>;
   declare _pageHighlightState: WeakMap<WorkspaceLeaf, HighlightPageState>;
   declare _onceOffsets: WeakMap<object, Map<string, number>>;
   declare _onceWrapTimers: WeakMap<HTMLElement, number>;
@@ -235,6 +236,7 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     new Notice(this.t(state.hidden ? "notice.highlightsHidden" : "notice.highlightsShown"));
   }
   refreshAllViews() {
+    const startedAt = Date.now();
     this.app.workspace.iterateAllLeaves((leaf) => {
       const view = leaf.view as View & { file?: TFile; previewMode?: { containerEl: HTMLElement }; editor?: { cm?: EditorView } };
       const pm = view.previewMode;
@@ -263,6 +265,8 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
     this.rescanPdfLayers();
     this.epubHighlights.rescan();
     this._canvasEdgeHighlights?.refresh();
+    this._timings = this._timings || {};
+    this._timings.refreshMs = Date.now() - startedAt;
   }
 
   // ---------- 阅读模式高亮 ----------
@@ -361,7 +365,9 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
 
 
   // ---------- 实时预览高亮 ----------
-  onceFirstOffsets(view: EditorView): Map<string, number> {
+  onceFirstOffsets(view: EditorView): Map<string, number> | null {
+    // 超大笔记上全文扫描会拖慢输入（实测 90KB 约 38ms）；这类笔记退回"每处都标"，避免卡顿。
+    if (view.state.doc.length > 200_000) return null;
     const doc = view.state.doc as unknown as object;
     let cached = this._onceOffsets.get(doc);
     if (!cached) {

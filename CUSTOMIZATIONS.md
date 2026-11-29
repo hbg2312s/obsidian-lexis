@@ -175,6 +175,40 @@
 文件：`src/note-ignore-state.ts`（纯函数 + 3 项单测）、`src/note-ignore-command.ts`、
 `src/highlight-profile-runtime.ts`。
 
+### 17. 模式健壮性
+
+- **模式漏掉词典**：面板里选中某模式时，会列出"本模式没覆盖 N 本词典"并提供「全部加入此模式」，避免新增词典在切模式后静默消失。
+- **同名词条**：新命令「查找同名词条」列出跨词典重复的标题（大小写与全半角不敏感），标出当前实际生效的文件，点一行打开。
+- **「不套用模式」语义改对**：原来的「全部词典（全开）」会把你有意关掉的词典重新打开。现在 `activeProfileId` 为空表示"按各词典自己的开关"，首次切模式前会记录基准 `dictionaryBaseline`，之后再切回来是还原而不是全开。
+
+文件：`src/highlight-profiles.ts`、`src/highlight-profile-runtime.ts`、`src/highlight-panel.ts`、
+`src/duplicate-titles.ts`（+2 项单测）、`src/duplicate-modal.ts`、`src/settings-dictionaries.ts`。
+
+### 18. 性能测量与实测结果
+
+`scripts/perf.mjs` 用真实库跑插件的 CPU 热路径（不含 Obsidian 界面）：
+
+```powershell
+node scripts/perf.mjs "F:\workspace 2026\perf OB\OB 3D"
+```
+
+2026-11-30 在 OB 3D 的副本上（355 个词条文件、1,786 个键、1,308 篇正文、10.8 MB）：
+
+| 指标 | 数值 |
+| --- | --- |
+| 匹配正则构建 | 4 ms（15,293 字符） |
+| 单篇扫描 平均 / p95 / 最大 | 1.44 / 4.87 / 34.95 ms |
+| 「每篇一次」扫描 平均 / p95 / 最大 | 1.47 / 5.15 / 34.72 ms |
+| 全库累计匹配 | 15,515 处 |
+| 同名词条 | 0 组 |
+
+结论：常规笔记（p95 < 5ms）无感；90KB 级长笔记约 35ms，实时预览里每次输入都会重算，因此
+「每篇只出现一次」对超过 200,000 字符的 doc 直接退回"逐处高亮"，避免输入卡顿。
+
+副本位置：`F:\workspace 2026\perf OB\OB 3D`（只保留 lexis 一个插件，`writeDiagnosticsOnStartup: true`）。
+在 Obsidian 里用「打开其他库 → 打开文件夹作为库」打开它，会把 `Lexis-data/diagnostics.json` 写出来，
+包含索引耗时、视图刷新耗时与每篇匹配数。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

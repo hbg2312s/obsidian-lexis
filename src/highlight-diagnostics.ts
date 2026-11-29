@@ -12,6 +12,7 @@ interface DiagnosticsHost {
   index: Map<string, unknown>;
   _pattern: string | null;
   liveAvailable: boolean;
+  _timings: Record<string, number>;
   manifest: { version: string };
   parseFolders: (text: string) => string[];
   highlightAllowedAt: (path?: string | null) => boolean;
@@ -77,6 +78,7 @@ function createHighlightDiagnostics(): PropertyDescriptorMap {
         })),
         notes: notes.filter((note) => note.matches > 0 || !note.allowed),
         notesScanned: notes.length,
+        timings: host._timings || {},
       };
       const folder = String(settings.dataFolder || "Lexis-data").replace(/^\/+|\/+$/g, "") || "Lexis-data";
       const path = `${folder}/diagnostics.json`;

@@ -142,7 +142,7 @@ class LexisPlugin extends LexisPluginBase {
     this._encounterStore = new EncounterStore(this.app.vault.adapter, this.settings.dataFolder, deviceId, deviceLabel);
     this._encounterDedup = {};
     this._pageHighlightState = new WeakMap();
-    this._onceOffsets = new WeakMap(); this._onceWrapTimers = new WeakMap(); this._onceWrapPaths = new WeakMap();
+    this._onceOffsets = new WeakMap(); this._onceWrapTimers = new WeakMap(); this._onceWrapPaths = new WeakMap(); this._timings = {};
     this._reviewSessions = new WeakMap();
     try { await this.loadEncounters(); }
     catch (error) { console.warn("[Lexis] Cannot load encounter history", error); }
@@ -275,9 +275,9 @@ class LexisPlugin extends LexisPluginBase {
 
     this.app.workspace.onLayoutReady(() => {
       this._workspaceDocuments.activateLeaf(this.app.workspace.getMostRecentLeaf());
-      // 启动时恢复的笔记会在索引就绪前渲染；重建完成后补一次刷新，否则要手动重开笔记才看得到高亮。
+      // 启动时恢复的笔记会在索引就绪前渲染；rebuildIndex 结束时自己会 refreshAllViews。
       void this.rebuildIndex(false).then(() => {
-        this.refreshAllViews();
+        if (this.settings.writeDiagnosticsOnStartup) void (this as unknown as { writeHighlightDiagnostics?: () => Promise<string> }).writeHighlightDiagnostics?.();
       });
       this.reviewCatalog.start();
       this.syncActivePageHighlightState();

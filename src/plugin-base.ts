@@ -74,6 +74,7 @@ export class LexisPluginBase extends Plugin {
   declare _onceOffsets: WeakMap<object, Map<string, number>>;
   declare _onceWrapTimers: WeakMap<HTMLElement, number>;
   declare _onceWrapPaths: WeakMap<HTMLElement, string>;
+  declare _timings: Record<string, number>;
   declare _reviewSessions: WeakMap<object, unknown>;
   declare _workspaceDocuments: WorkspaceDocuments;
   declare epubHighlights: EpubHighlights;

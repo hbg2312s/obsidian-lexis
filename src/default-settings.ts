@@ -45,6 +45,7 @@ export const DEFAULT_SETTINGS: DefaultLexisSettings = {
   activeProfileId: "",
   highlightOnlyFolders: "",
   highlightOncePerNote: false,
+  writeDiagnosticsOnStartup: false,
   enableLivePreview: true,
   highlightStyle: "wavy",
   highlightColor: "",

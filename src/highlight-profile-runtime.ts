@@ -6,9 +6,11 @@ import type { App } from "obsidian";
 import { Notice, TFile } from "obsidian";
 import { LexisHighlightPanel, type HighlightPanelHost } from "./highlight-panel";
 import { LexisQuickSearch } from "./quick-search";
+import { LexisDuplicateModal } from "./duplicate-modal";
+import { groupDuplicateTitles } from "./duplicate-titles";
 import { dictionaryName } from "./dictionary-sources";
 import { isIgnoredValue } from "./note-ignore-state";
-import { applyProfile, captureProfile, findProfile, nextProfileId, profileForFolder } from "./highlight-profiles";
+import { applyProfile, captureProfile, enabledKeys, findProfile, nextProfileId, profileForFolder } from "./highlight-profiles";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
 
@@ -50,17 +52,26 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       return this.activeHighlightProfile()?.name || host.t("profile.all");
     }
 
-    /** 套用一个模式；传空串表示「全部词典」，即所有词典都恢复高亮。 */
+    /** 套用一个模式；传空串表示「不套用模式」，按首次记录的各词典开关还原。 */
     async setHighlightProfile(id: string): Promise<void> {
       const host = this as unknown as HighlightProfileHost;
       const profile = findProfile(this.highlightProfileList(), id);
       if (id && !profile) return;
-      if (profile) applyProfile(profile, host.settings.dicts || []);
-      else for (const dictionary of host.settings.dicts || []) dictionary.highlight = true;
+      const dictionaries = host.settings.dicts || [];
+      if (!Array.isArray(host.settings.dictionaryBaseline)) host.settings.dictionaryBaseline = enabledKeys(dictionaries);
+      if (profile) applyProfile(profile, dictionaries);
+      else applyProfile({ id: "", name: "", enabled: host.settings.dictionaryBaseline || [] }, dictionaries);
       host.settings.activeProfileId = profile ? profile.id : "";
       await host.saveSettings();
       host.refreshAllViews();
       host.statusBar?.update();
+    }
+
+    /** 不套用模式时改了词典开关，就把基准同步成当前状态。 */
+    syncDictionaryBaseline(): void {
+      const host = this as unknown as HighlightProfileHost;
+      if ((host.settings.activeProfileId || "") !== "") return;
+      host.settings.dictionaryBaseline = enabledKeys(host.settings.dicts || []);
     }
 
     /** 把当前的词典开关拍成新模式并立即启用。 */
@@ -68,6 +79,7 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       const host = this as unknown as HighlightProfileHost;
       const trimmed = String(name || "").trim();
       if (!trimmed) return;
+      if (!Array.isArray(host.settings.dictionaryBaseline)) host.settings.dictionaryBaseline = enabledKeys(host.settings.dicts || []);
       const profile = captureProfile(host.settings.dicts || [], `profile-${Date.now().toString(36)}`, trimmed);
       host.settings.highlightProfiles = [...this.highlightProfileList(), profile];
       host.settings.activeProfileId = profile.id;
@@ -126,6 +138,28 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
         openEntry: (entry) => {
           if (entry.inline) void host.openInlineEntry(entry, false);
           else void host.app.workspace.getLeaf(false).openFile(entry.file);
+        },
+      }).open();
+    }
+
+    /** 列出同名（跨词典）的词条文件，标出目前实际生效的那个。 */
+    openDuplicateTitles(): void {
+      const host = this as unknown as HighlightProfileHost & {
+        dictionaryScopes: () => { files: Array<{ path: string; basename: string }>; byFile: Map<string, unknown> };
+        index: Map<string, import("./types").LexisEntry>;
+      };
+      const scopes = host.dictionaryScopes();
+      const files = scopes.files
+        .filter((file) => scopes.byFile.has(file.path))
+        .map((file) => ({ path: file.path, basename: file.basename }));
+      new LexisDuplicateModal(host.app, {
+        app: host.app,
+        t: host.t,
+        groups: groupDuplicateTitles(files),
+        effectivePath: (title) => host.index.get(title.toLowerCase())?.file?.path,
+        openFile: (path) => {
+          const file = host.app.vault.getAbstractFileByPath(path);
+          if (file instanceof TFile) void host.app.workspace.getLeaf(false).openFile(file);
         },
       }).open();
     }

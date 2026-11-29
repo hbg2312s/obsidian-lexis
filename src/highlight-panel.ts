@@ -2,7 +2,7 @@
 
 import { Modal, Notice, type App } from "obsidian";
 import type { DictionarySetting, HighlightProfile, LexisSettings } from "./types";
-import { enabledKeys, profileMatches } from "./highlight-profiles";
+import { enabledKeys, profileMatches, dictionaryKey } from "./highlight-profiles";
 import { dictionaryName } from "./dictionary-sources";
 import { askSettingsTabName } from "./settings-tab-name-modal";
 import { FolderSuggest } from "./folder-suggest";
@@ -128,6 +128,25 @@ export class LexisHighlightPanel extends Modal {
       modes.createDiv({ cls: "lexis-panel-note", text: t("panel.dirty", { name: profile.name }) });
     }
 
+    /* ---------- 该模式没覆盖到的词典 ---------- */
+    if (profile) {
+      const enabled = new Set(profile.enabled || []);
+      const missing = this.dictionaries()
+        .map((dictionary, index) => ({ dictionary, key: dictionaryKey(dictionary, index) }))
+        .filter(({ key }) => !!key && !enabled.has(key));
+      if (missing.length) {
+        modes.createDiv({ cls: "lexis-panel-note", text: t("panel.missing", { count: missing.length }) });
+        const addMissing = modes.createEl("button", { text: t("panel.addMissing") });
+        addMissing.addEventListener("click", () => { void (async () => {
+          profile.enabled = [...(profile.enabled || []), ...missing.map(({ key }) => key)];
+          await this.host.saveSettings();
+          this.host.refreshAllViews();
+          this.host.statusBar?.update();
+          this.render();
+        })(); });
+      }
+    }
+
     /* ---------- 左栏下部：该模式的自动文件夹 ---------- */
     if (profile) {
       const foldersBox = modes.createDiv({ cls: "lexis-panel-folders" });
@@ -180,6 +199,7 @@ export class LexisHighlightPanel extends Modal {
       box.checked = dictionary.highlight !== false;
       box.addEventListener("change", () => { void (async () => {
         dictionary.highlight = box.checked;
+        (this.host as unknown as { syncDictionaryBaseline?: () => void }).syncDictionaryBaseline?.();
         await this.commitVisuals();
         this.render();
       })(); });

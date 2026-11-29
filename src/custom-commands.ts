@@ -9,6 +9,7 @@ export interface CustomCommandHost extends NoteIgnoreHost {
   t: (key: string, vars?: TranslationVars) => string;
   openHighlightPanel?: () => void;
   openQuickSearch?: () => void;
+  openDuplicateTitles?: () => void;
   writeHighlightDiagnostics?: () => Promise<string>;
 }
 
@@ -17,6 +18,7 @@ export function customCommands(host: CustomCommandHost): Command[] {
   return [
     { id: "open-highlight-panel", name: host.t("command.panel"), callback: () => { host.openHighlightPanel?.(); } },
     { id: "quick-search", name: host.t("command.quickSearch"), callback: () => { host.openQuickSearch?.(); } },
+    { id: "duplicate-titles", name: host.t("command.duplicates"), callback: () => { host.openDuplicateTitles?.(); } },
     { id: "write-diagnostics", name: "Lexis: 写入运行时诊断（排查用）", callback: () => { void host.writeHighlightDiagnostics?.(); } },
     toggleNoteIgnoreCommand(host),
   ];
