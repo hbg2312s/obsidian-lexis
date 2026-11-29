@@ -38,6 +38,7 @@ import { createReviewQueue } from "./review-queue";
 import { currentFileReviewCommand } from "./review-current-file-command";
 import { lookupSelectionCommand, type LookupSelectionHost } from "./lookup-selection";
 import { createHighlightProfileRuntime } from "./highlight-profile-runtime";
+import { createHighlightDiagnostics } from "./highlight-diagnostics";
 import { highlightProfileCommands, type HighlightProfileCommandHost } from "./highlight-profile-command";
 import { renameReviewPlanPaths } from "./review-setup-model";
 import { relationBlockSource } from "./relation-sections";
@@ -185,6 +186,7 @@ class LexisPlugin extends LexisPluginBase {
         return true;
       },
     });
+    this.addCommand({ id: "write-diagnostics", name: "Lexis: 写入运行时诊断（排查用）", callback: () => { void (this as unknown as { writeHighlightDiagnostics?: () => Promise<string> }).writeHighlightDiagnostics?.(); } });
     this.addRibbonIcon("graduation-cap", this.t("ribbon.home"), () => this.openHome());
     this.addRibbonIcon("brain", this.t("ribbon.review"), () => this.openHome());
 
@@ -270,7 +272,9 @@ class LexisPlugin extends LexisPluginBase {
     this.app.workspace.onLayoutReady(() => {
       this._workspaceDocuments.activateLeaf(this.app.workspace.getMostRecentLeaf());
       // 启动时恢复的笔记会在索引就绪前渲染；重建完成后补一次刷新，否则要手动重开笔记才看得到高亮。
-      void this.rebuildIndex(false).then(() => this.refreshAllViews());
+      void this.rebuildIndex(false).then(() => {
+        this.refreshAllViews();
+      });
       this.reviewCatalog.start();
       this.syncActivePageHighlightState();
     });
@@ -453,6 +457,7 @@ Object.defineProperties(LexisPlugin.prototype, createHighlightEngine({
   todayStr,
 }));
 Object.defineProperties(LexisPlugin.prototype, createHighlightProfileRuntime());
+Object.defineProperties(LexisPlugin.prototype, createHighlightDiagnostics());
 Object.defineProperties(LexisPlugin.prototype, createDocumentHighlights());
 Object.defineProperties(LexisPlugin.prototype, createReaderInteractions());
 Object.defineProperties(LexisPlugin.prototype, createReaderUi({

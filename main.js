@@ -12660,6 +12660,74 @@ function createHighlightProfileRuntime() {
   return descriptors;
 }
 
+// src/highlight-diagnostics.ts
+function createHighlightDiagnostics() {
+  class Diagnostics {
+    async writeHighlightDiagnostics() {
+      const host = this;
+      const settings = host.settings;
+      const pattern = host._pattern;
+      const regex = pattern ? new RegExp(pattern, "gi") : null;
+      const notes = [];
+      for (const file of host.app.vault.getMarkdownFiles()) {
+        if (file.stat.size > 2 * 1024 * 1024) continue;
+        let matches = 0;
+        try {
+          const text = await host.app.vault.cachedRead(file);
+          if (regex) {
+            regex.lastIndex = 0;
+            matches = text.match(regex)?.length || 0;
+          }
+        } catch {
+        }
+        notes.push({ path: file.path, allowed: host.highlightAllowedAt(file.path), matches });
+      }
+      const payload = {
+        generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        version: host.manifest?.version || "",
+        highlight: {
+          enableHighlight: settings.enableHighlight,
+          highlightMode: settings.highlightMode,
+          enableLivePreview: settings.enableLivePreview,
+          liveAvailable: host.liveAvailable,
+          highlightStyle: settings.highlightStyle,
+          highlightOpacity: settings.highlightOpacity
+        },
+        index: {
+          entries: host.stats?.words ?? 0,
+          aliases: host.stats?.aliases ?? 0,
+          inline: host.stats?.inlineEntries ?? 0,
+          due: host.stats?.due ?? 0,
+          indexSize: host.index.size,
+          patternLength: pattern ? pattern.length : 0
+        },
+        scoping: {
+          highlightOnlyFolders: settings.highlightOnlyFolders,
+          parsedFolders: host.parseFolders(String(settings.highlightOnlyFolders || "")),
+          activeProfileId: settings.activeProfileId,
+          profiles: settings.highlightProfiles || []
+        },
+        dictionaries: (settings.dicts || []).map((dictionary) => ({
+          id: dictionary.id,
+          name: dictionary.name,
+          folder: dictionary.folder,
+          highlight: dictionary.highlight,
+          showIn: dictionary.showIn || [],
+          hideIn: dictionary.hideIn || []
+        })),
+        notes: notes.filter((note) => note.matches > 0 || !note.allowed),
+        notesScanned: notes.length
+      };
+      const folder = String(settings.dataFolder || "Lexis-data").replace(/^\/+|\/+$/g, "") || "Lexis-data";
+      const path = `${folder}/diagnostics.json`;
+      await host.app.vault.adapter.write(path, JSON.stringify(payload, null, 2));
+      return path;
+    }
+  }
+  const { constructor: _constructor, ...descriptors } = Object.getOwnPropertyDescriptors(Diagnostics.prototype);
+  return descriptors;
+}
+
 // src/highlight-profile-command.ts
 function highlightProfileCommands(host) {
   return [
@@ -15937,6 +16005,9 @@ var LexisPlugin = class extends LexisPluginBase {
         return true;
       }
     });
+    this.addCommand({ id: "write-diagnostics", name: "Lexis: \u5199\u5165\u8FD0\u884C\u65F6\u8BCA\u65AD\uFF08\u6392\u67E5\u7528\uFF09", callback: () => {
+      void this.writeHighlightDiagnostics?.();
+    } });
     this.addRibbonIcon("graduation-cap", this.t("ribbon.home"), () => this.openHome());
     this.addRibbonIcon("brain", this.t("ribbon.review"), () => this.openHome());
     this.addCommand({
@@ -16020,7 +16091,9 @@ var LexisPlugin = class extends LexisPluginBase {
     this._excalidrawHighlights.start();
     this.app.workspace.onLayoutReady(() => {
       this._workspaceDocuments.activateLeaf(this.app.workspace.getMostRecentLeaf());
-      void this.rebuildIndex(false).then(() => this.refreshAllViews());
+      void this.rebuildIndex(false).then(() => {
+        this.refreshAllViews();
+      });
       this.reviewCatalog.start();
       this.syncActivePageHighlightState();
     });
@@ -16198,6 +16271,7 @@ Object.defineProperties(LexisPlugin.prototype, createHighlightEngine({
   todayStr: todayString
 }));
 Object.defineProperties(LexisPlugin.prototype, createHighlightProfileRuntime());
+Object.defineProperties(LexisPlugin.prototype, createHighlightDiagnostics());
 Object.defineProperties(LexisPlugin.prototype, createDocumentHighlights());
 Object.defineProperties(LexisPlugin.prototype, createReaderInteractions());
 Object.defineProperties(LexisPlugin.prototype, createReaderUi({
