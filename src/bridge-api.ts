@@ -452,6 +452,10 @@ function createBridgeApi({ DEFAULT_SETTINGS, TFile, Component, todayStr, recentR
         popoverFontSize: this.settings.popoverFontSize,
         hoverDelayMs: this.settings.hoverDelayMs,
         selectionPillOrder: this.settings.selectionPillOrder,
+        selectionPillIconOnly: this.settings.selectionPillIconOnly !== false,
+        selectionPillColor: this.settings.selectionPillColor || "",
+        selectionPillOpacity: Number(this.settings.selectionPillOpacity) || 1,
+        selectionPillDividers: this.settings.selectionPillDividers !== false,
       },
     };
   }

@@ -14,7 +14,7 @@ import { renderReaderPopoverControls } from "./reader-popover-controls";
 import { entryColorLabel } from "./entry-colors";
 import { mountCurveView } from "./curve-view";
 import { clearPopoverOutline, mountPopoverOutline } from "./popover-outline";
-import { renderConceptSenses } from "./concept-senses-view";
+import { renderConceptSenses, renderSenseCardList } from "./concept-senses-view";
 import { extractSenses } from "./concept-senses";
 import { attachConceptTabs } from "./concept-popover-tabs";
 import { normalizePopoverScale } from "./popover-scale";
@@ -58,6 +58,7 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
   declare _manualLookupAnchor: HTMLElement | null;
   declare _manualLookupSource: HighlightSource | null;
   declare _occLeaf: WorkspaceLeaf | null;
+  declare _conceptSensesCache: Map<string, import("./concept-senses").ConceptSense[]>;
   declare readCard: (file: ObsidianTFile) => CurveCard;
   declare renderDerivedWords: (element: HTMLElement, file: ObsidianTFile) => Promise<void>;
   declare renderReverseRelations: (element: HTMLElement, file: ObsidianTFile, type: string) => Promise<number>;
@@ -101,6 +102,16 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       daysBetween,
       todayStr,
     }, { limit });
+  }
+  /** 读取并缓存概念笔记的义项列表（按文件路径），供悬浮卡标签与概览复用，避免重复读正文。 */
+  async conceptSensesFor(file: ObsidianTFile): Promise<import("./concept-senses").ConceptSense[]> {
+    const cache = this._conceptSensesCache || (this._conceptSensesCache = new Map());
+    const cached = cache.get(file.path);
+    if (cached) return cached;
+    let senses: import("./concept-senses").ConceptSense[] = [];
+    try { senses = extractSenses(await this.app.vault.cachedRead(file)); } catch { senses = []; }
+    cache.set(file.path, senses);
+    return senses;
   }
   // 笔记内 ```lexis 代码块:曲线 + 相关词 + 出现过的地方
   async renderLexisBlock(el: HTMLElement, ctx: MarkdownPostProcessorContext, src: string): Promise<void> {
@@ -269,10 +280,9 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     if (this._popover?.dataset.lexisEditing === "1") return;
     if (!entry.inline) { this.recordEncounter(entry.file, "hover"); void this.hoverFeedback(entry.file); }
     // 概念义项：在渲染剥离代码块之前，先从原文解析 senses，供顶部「概览 / 义项」标签使用。
+    // 按文件缓存，避免同一概念每次悬停都重读正文；文件变更/改名时由 maybeRebuild 失效。
     let conceptSenses: ReturnType<typeof extractSenses> = [];
-    if (!entry.inline) {
-      try { conceptSenses = extractSenses(await this.app.vault.cachedRead(entry.file)); } catch { conceptSenses = []; }
-    }
+    if (!entry.inline) conceptSenses = await this.conceptSensesFor(entry.file);
     this.removePopover();
     const pop = overlayDocumentFor(spanEl).body.createDiv({ cls: "lexis-popover" });
     pop.dataset.lexisKey = key;
@@ -329,8 +339,18 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       const comp = new Component(); comp.load(); this._popoverComp = comp;
       this.renderPopoverControls(meta, corner, body, entry, spanEl);
       const contentEl = body.createDiv({ cls: "markdown-rendered" });
+      // 概览渲染：概念正文之后（置于顶部）附一列带摘要的义项卡片，便于不切标签也能扫一眼。
+      const renderConceptOverview = async (file: ObsidianTFile): Promise<void> => {
+        await this.renderNoteInto(contentEl, file, comp);
+        if (!conceptSenses.length || file.path !== entry.file.path) return;
+        const sensesBox = contentEl.ownerDocument.createElement("div");
+        sensesBox.className = "lexis-popover-senses";
+        contentEl.insertBefore(sensesBox, contentEl.firstChild);
+        sensesBox.createDiv({ cls: "lexis-section-title", text: this.t("senses.title") });
+        await renderSenseCardList(this.app, sensesBox.createDiv(), { senses: conceptSenses, sourcePath: entry.file.path, conceptTitle: heading.title, t: (key, vars) => this.t(key, vars) });
+      };
       if (entry.inline) await this.renderInlineEntryInto(contentEl, entry, comp);
-      else await this.renderNoteInto(contentEl, entry.file, comp);
+      else await renderConceptOverview(entry.file);
       if (this._popover !== pop) return;
       // 渲染 → 去空标题 → 高亮都已完成，最后挂大纲；行内编辑保存后也从这里重建。
       const renderOutline = (): void => {
@@ -393,7 +413,7 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       if (tabsEl) {
         const renderFile = async (file: ObsidianTFile): Promise<boolean> => {
           contentEl.empty();
-          await this.renderNoteInto(contentEl, file, comp);
+          await renderConceptOverview(file);
           if (this._popover !== pop) return false;
           renderOutline();
           this.positionPopover(pop, spanEl);

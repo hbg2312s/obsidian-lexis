@@ -16,7 +16,7 @@
 
 ```powershell
 cd "F:\workspace 2026\Obsidian\插件\lexis-custom"
-npm test                 # 现为 420 项，必须全绿
+npm test                 # 现为 427 项，必须全绿
 npx tsc --noEmit         # 类型检查
 npm run build            # tsc + esbuild，输出根目录 main.js
 .\install.ps1 -Vault "<库路径>" -NoBuild   # 复制 main.js/manifest/styles.css 到库并备份
@@ -48,6 +48,16 @@ npm run build            # tsc + esbuild，输出根目录 main.js
 - **三弹窗空白修复**：`t` 方法丢 `this`（`highlight-panel`/`quick-search`/`duplicate-modal`/`highlight-profile-runtime`）。
 - **数据目录校验**：放行插件自己的 `Lexis-data/diagnostics.json`（曾导致 `writeDiagnosticsOnStartup=true` 的库加载失败）。
 - **设置界面**：改为**左侧竖排导航（14 页 / 5 组）+ 右侧单页卡片**，见第 4 节。
+- **设置页增强（2026-12-09）**：页级「已修改」圆点（实时随控件变化刷新）、左栏「仅看已修改」过滤、每页/（多卡片页的）每卡片「重置为默认」、搜索命中的「页面 › 分区」面包屑 + 点击跳转并高亮命中词。实现：
+  - `src/settings-modifiers.ts`：纯逻辑 + 渲染期**读取采集**（Proxy 记录每个 `topSection` 构建期间读了哪些设置键，零侵入得到「分区/页面 → 设置键」映射）+ `NON_RESETTABLE_KEYS` 数据键黑名单。重置/「已修改」只作用于**存在默认值的配置键**；复习记录、模式、标签规则、颜色地图、`bridgeToken`、`dataFolder`、`language` 等一律排除，避免误删数据。
+  - `settings-navigation.ts`：导航圆点、`is-only-modified` 过滤、页头/卡片重置按钮、`refreshModifiers()` 返回给外壳实时刷新。
+  - `settings-search.ts`：面包屑（`crumbFor`）与 `highlightTermsIn` 高亮，新增纯函数 `searchTerms`/`textMatchRanges`。
+  - `settings-tab.ts`：安装采集、读取结束后按 `settingsTabForSection` 聚合页面键、构造 `modifiers` 传入导航。
+  - 单测：`tests/settings-modifiers.test.mjs`，并扩充 `tests/settings-search.test.mjs`。
+- **设置归类拆分（2026-12-09）**：删除「收录与配色」页，原 `vocabulary-rules` 单卡拆成两张——「收录规则」（`topSection("vocabulary-rules")`，归「词典与来源」页）+「标签配色」（`topSection("tag-colors")`，归「高亮」页）。`SETTINGS_TABS` 页面数 14→13；`settings-navigation.test.mjs` 计数同步更新。
+- **划词药丸同步（2026-12-09，浏览器扩展）**：`bridge-api.ts` 的 `styleConfig` 增导出 `selectionPillIconOnly / selectionPillColor / selectionPillOpacity / selectionPillDividers`；`pkg/browser-extension/content.js` 据此应用（文件夹按钮图标化、底色/透明度、前景对比色、`no-dividers`），`content.css` 增对应样式。MarginNote 扩展仍待同步。
+- **概念 senses 缓存（2026-12-09）**：新增 `_conceptSensesCache`（按文件路径缓存 `extractSenses` 结果），`reader-ui.showPopover` 命中缓存即免读正文；`highlight-index.maybeRebuild` 在文件变更/改名时失效对应条目。
+- **概念义项展示（2026-12-09）**：`concept-senses-view.ts` 抽出可复用的 `renderSenseCardList`（含摘要）；`reader-ui` 概念概览顶部插入 `.lexis-popover-senses` 义项卡列表；`quick-search.ts` 对概念条目异步显示 `×N` 徽标（`senseCount` → `conceptSensesFor` 缓存）。样式在 `styles.css`。
 
 ## 4. 设置界面结构（左导航 14 页 / 5 组）
 
@@ -74,11 +84,11 @@ npm run build            # tsc + esbuild，输出根目录 main.js
 
 ## 6. 已知待办 / 可继续优化
 
-- 设置页加分项：页级「已修改」圆点 +「仅看已修改」、每页/每卡片「重置」、搜索命中的面包屑 + 跳到该行高亮。
-- 设置归类：可选把「收录与配色」拆成「收录规则」（归词典）+「标签配色」（归高亮）。
-- 概念义项：义项是否各自进复习队列 / 概念概览是否参与复习；快速搜索显示「×N 义项」；索引期预扫描 senses 建 `concept→senses` 映射（省掉每次悬停读文件）；悬浮卡概览里加带摘要的义项列表。
-- 浏览器扩展 / MarginNote 的划词按钮尚未同步「图标化 + 配色」。
-- 目前所有改动均已提交（分支 `custom`），工作区干净。
+- ~~设置页加分项~~（**已实现 2026-12-09**）：页级「已修改」圆点 +「仅看已修改」、每页/每卡片「重置」、搜索命中的面包屑 + 跳到该行高亮。细节见 §3。
+- ~~设置归类~~（**已实现 2026-12-09**）：拆成「收录规则」（归词典）+「标签配色」（归高亮），见 §3。
+- 概念义项：~~索引期预扫描~~ → 已用**按文件懒缓存** `_conceptSensesCache` 实现（2026-12-09，省掉重复悬停读文件；文件变更失效）；~~快速搜索「×N 义项」~~ 与 ~~悬浮卡概览带摘要义项列表~~ **均已实现（2026-12-09）**：`quick-search.ts` 异步按文件补 `×N` 徽标（复用 `conceptSensesFor` 缓存）；`reader-ui.showPopover` 在概念概览顶部插入 `.lexis-popover-senses`（`renderSenseCardList` 复用阅读视图卡片）。**待决策**：义项是否各自进复习队列 / 概念概览是否参与复习（产品策略）。
+- 划词按钮同步：~~浏览器扩展~~ 已同步「图标化 + 配色」（2026-12-09）。**MarginNote 扩展尚待同步**。
+- 当前工作区有**未提交改动**：设置页增强（见 §3）。如需我提交到 `custom` 分支请告知。
 
 ## 7. 近期提交（便于定位）
 

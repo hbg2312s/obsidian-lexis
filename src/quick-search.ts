@@ -11,6 +11,8 @@ interface QuickSearchHost {
   t: (key: string, vars?: TranslationVars) => string;
   dictionaryLabel: (entry: LexisEntry) => string;
   openEntry: (entry: LexisEntry) => void;
+  /** 可选：返回该词条笔记的义项数（概念义项），用于在结果里显示「×N」。 */
+  senseCount?: (file: import("obsidian").TFile) => Promise<number>;
 }
 
 interface Row {
@@ -20,6 +22,8 @@ interface Row {
   dictionary: string;
   archived: boolean;
   haystack: string[];
+  /** 概念义项数量（异步补齐；0/undefined 表示不是概念或不显示）。 */
+  senses?: number;
 }
 
 const MAX_RESULTS = 40;
@@ -53,6 +57,8 @@ export class LexisQuickSearch extends Modal {
   private cursor = 0;
   private listEl!: HTMLElement;
   private inputEl!: HTMLInputElement;
+  private senseCounts = new Map<string, number>();
+  private sensePending = new Set<string>();
 
   constructor(app: App, private readonly host: QuickSearchHost) {
     super(app);
@@ -125,6 +131,29 @@ export class LexisQuickSearch extends Modal {
     this.renderList();
   }
 
+  private renderSenseBadge(parent: HTMLElement, count: number): void {
+    if (count <= 0) return;
+    let badge = parent.querySelector<HTMLElement>(".lexis-quick-search-senses");
+    if (!badge) badge = parent.createSpan({ cls: "lexis-quick-search-senses" });
+    badge.setText(`×${count}`);
+  }
+
+  /** 概念义项数「×N」按文件懒计算并缓存；结果回来后只更新仍连在页面上的行。 */
+  private applySenseBadge(row: Row, parent: HTMLElement): void {
+    const file = row.entry.file;
+    if (!this.host.senseCount || row.entry.inline || !file) return;
+    const path = file.path;
+    const known = this.senseCounts.get(path);
+    if (known !== undefined) { this.renderSenseBadge(parent, known); return; }
+    if (this.sensePending.has(path)) return;
+    this.sensePending.add(path);
+    void this.host.senseCount(file).then((count) => {
+      this.sensePending.delete(path);
+      this.senseCounts.set(path, count);
+      if (count > 0 && parent.isConnected) this.renderSenseBadge(parent, count);
+    }).catch(() => { this.sensePending.delete(path); });
+  }
+
   private renderList(): void {
     const t = (key: string, vars?: Record<string, string | number | boolean | null | undefined>): string => this.host.t(key, vars);
     const list = this.listEl;
@@ -141,10 +170,12 @@ export class LexisQuickSearch extends Modal {
     this.filtered.forEach((row, index) => {
       const item = list.createDiv({ cls: `lexis-quick-search-row${index === this.cursor ? " is-active" : ""}` });
       item.setAttribute("role", "button");
+      if (row.entry.file) item.dataset.path = row.entry.file.path;
       const main = item.createDiv({ cls: "lexis-quick-search-main" });
       main.createSpan({ cls: "lexis-quick-search-title", text: row.title });
       if (row.aliases.length) main.createSpan({ cls: "lexis-quick-search-alias", text: `+${row.aliases.length}` , attr: { title: row.aliases.join(" / ") } });
       if (row.archived) main.createSpan({ cls: "lexis-quick-search-badge", text: t("quickSearch.archived") });
+      this.applySenseBadge(row, main);
       if (row.dictionary) item.createSpan({ cls: "lexis-quick-search-dict", text: row.dictionary });
       item.addEventListener("mousedown", (event) => { event.preventDefault(); this.choose(row); });
       item.addEventListener("mouseenter", () => { this.cursor = index; this.markActive(); });

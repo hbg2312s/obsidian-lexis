@@ -1905,7 +1905,11 @@ var settingsMessages = {
   "settings.deleteTabHint": { zh: "\u5176\u4E2D\u7684\u8BBE\u7F6E\u4F1A\u56DE\u5230\u9ED8\u8BA4\u5206\u7C7B\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BBE\u7F6E\u3002", en: "Its settings return to their default tabs; no settings are deleted." },
   "settings.expandAll": { zh: "\u5168\u90E8\u5C55\u5F00", en: "Expand all" },
   "settings.collapseAll": { zh: "\u5168\u90E8\u6536\u8D77", en: "Collapse all" },
+  "settings.onlyModified": { zh: "\u4EC5\u770B\u5DF2\u4FEE\u6539", en: "Only modified" },
+  "settings.resetPage": { zh: "\u91CD\u7F6E\u672C\u9875\u4E3A\u9ED8\u8BA4", en: "Reset this page to defaults" },
+  "settings.resetSection": { zh: "\u91CD\u7F6E\u6B64\u5361\u7247\u4E3A\u9ED8\u8BA4", en: "Reset this card to defaults" },
   "settings.vocabularyRules": { zh: "\u6536\u5F55\u4E0E\u989C\u8272\u89C4\u5219", en: "Inclusion and colors" },
+  "settings.inclusionRules": { zh: "\u6536\u5F55\u89C4\u5219", en: "Inclusion rules" },
   "settings.readingInteractions": { zh: "\u60AC\u6D6E\u4E0E\u5212\u8BCD", en: "Hover and selection" },
   "settings.sourcesAndNotes": { zh: "\u51FA\u5904\u4E0E\u5907\u6CE8", en: "Sources and notes" },
   "settings.newEntry": { zh: "\u65B0\u5EFA\u8BCD\u6761", en: "New entries" },
@@ -6338,7 +6342,11 @@ ${line}`);
           popoverMaxHeight: this.settings.popoverMaxHeight,
           popoverFontSize: this.settings.popoverFontSize,
           hoverDelayMs: this.settings.hoverDelayMs,
-          selectionPillOrder: this.settings.selectionPillOrder
+          selectionPillOrder: this.settings.selectionPillOrder,
+          selectionPillIconOnly: this.settings.selectionPillIconOnly !== false,
+          selectionPillColor: this.settings.selectionPillColor || "",
+          selectionPillOpacity: Number(this.settings.selectionPillOpacity) || 1,
+          selectionPillDividers: this.settings.selectionPillDividers !== false
         }
       };
     }
@@ -6441,6 +6449,10 @@ function createHighlightIndex({ Notice: Notice26, boundedSource: boundedSource2,
     maybeRebuild(file, oldPath) {
       const path = file?.path || "";
       this._occCache.clear();
+      if (this._conceptSensesCache) {
+        this._conceptSensesCache.delete(path);
+        if (oldPath) this._conceptSensesCache.delete(oldPath);
+      }
       if (file?.extension === "pdf") this.occurrenceSearch?.invalidatePdf(file.path);
       if (oldPath && /\.pdf$/i.test(oldPath)) this.occurrenceSearch?.invalidatePdf(oldPath);
       if (oldPath && path) {
@@ -9385,20 +9397,16 @@ ${block}
 }
 
 // src/concept-senses-view.ts
-async function renderConceptSenses({ app, el, sourcePath: sourcePath2, source, conceptTitle, t }) {
-  const senses = parseSensesBlock(source);
-  if (!senses.length) return;
-  el.addClass("lexis-senses");
-  el.createDiv({ cls: "lexis-section-title", text: t("senses.title") });
-  const list = el.createDiv({ cls: "lexis-senses-list" });
+async function renderSenseCardList(app, container, { senses, sourcePath: sourcePath2, conceptTitle, t, onOpen }) {
+  container.addClass("lexis-senses-list");
   for (const sense of senses) {
     const target = app.metadataCache.getFirstLinkpathDest(sense.link, sourcePath2);
     if (!(target instanceof import_obsidian22.TFile)) {
-      const missing = list.createDiv({ cls: "lexis-sense-card is-missing", text: t("senses.missing", { link: sense.link }) });
+      const missing = container.createDiv({ cls: "lexis-sense-card is-missing", text: t("senses.missing", { link: sense.link }) });
       missing.setAttribute("aria-disabled", "true");
       continue;
     }
-    const card = list.createDiv({ cls: "lexis-sense-card" });
+    const card = container.createDiv({ cls: "lexis-sense-card" });
     card.setAttribute("tabindex", "0");
     card.setAttribute("role", "link");
     const head = card.createDiv({ cls: "lexis-sense-head" });
@@ -9407,7 +9415,8 @@ async function renderConceptSenses({ app, el, sourcePath: sourcePath2, source, c
     const gist = card.createDiv({ cls: "lexis-sense-gist" });
     gist.setText(await senseGist(app, target));
     const open = () => {
-      void app.workspace.openLinkText(sense.link, sourcePath2, true);
+      if (onOpen) onOpen(sense);
+      else void app.workspace.openLinkText(sense.link, sourcePath2, true);
     };
     card.addEventListener("click", open);
     card.addEventListener("keydown", (event) => {
@@ -9416,8 +9425,15 @@ async function renderConceptSenses({ app, el, sourcePath: sourcePath2, source, c
         open();
       }
     });
-    if (!el.isConnected) return;
+    if (!container.isConnected) return;
   }
+}
+async function renderConceptSenses({ app, el, sourcePath: sourcePath2, source, conceptTitle, t }) {
+  const senses = parseSensesBlock(source);
+  if (!senses.length) return;
+  el.addClass("lexis-senses");
+  el.createDiv({ cls: "lexis-section-title", text: t("senses.title") });
+  await renderSenseCardList(app, el.createDiv(), { senses, sourcePath: sourcePath2, conceptTitle, t });
 }
 async function senseGist(app, file) {
   let raw = "";
@@ -9505,6 +9521,20 @@ function createReaderUi({ buildCurveSVG: buildCurveSVG2, recentReviewDates: rece
         daysBetween: daysBetween2,
         todayStr
       }, { limit });
+    }
+    /** 读取并缓存概念笔记的义项列表（按文件路径），供悬浮卡标签与概览复用，避免重复读正文。 */
+    async conceptSensesFor(file) {
+      const cache = this._conceptSensesCache || (this._conceptSensesCache = /* @__PURE__ */ new Map());
+      const cached = cache.get(file.path);
+      if (cached) return cached;
+      let senses = [];
+      try {
+        senses = extractSenses(await this.app.vault.cachedRead(file));
+      } catch {
+        senses = [];
+      }
+      cache.set(file.path, senses);
+      return senses;
     }
     // 笔记内 ```lexis 代码块:曲线 + 相关词 + 出现过的地方
     async renderLexisBlock(el, ctx, src) {
@@ -9720,13 +9750,7 @@ ${line}---` + data.slice(fm.index + fm[0].length);
         void this.hoverFeedback(entry.file);
       }
       let conceptSenses = [];
-      if (!entry.inline) {
-        try {
-          conceptSenses = extractSenses(await this.app.vault.cachedRead(entry.file));
-        } catch {
-          conceptSenses = [];
-        }
-      }
+      if (!entry.inline) conceptSenses = await this.conceptSensesFor(entry.file);
       this.removePopover();
       const pop = overlayDocumentFor(spanEl).body.createDiv({ cls: "lexis-popover" });
       pop.dataset.lexisKey = key;
@@ -9786,8 +9810,17 @@ ${line}---` + data.slice(fm.index + fm[0].length);
         this._popoverComp = comp;
         this.renderPopoverControls(meta, corner, body, entry, spanEl);
         const contentEl = body.createDiv({ cls: "markdown-rendered" });
+        const renderConceptOverview = async (file) => {
+          await this.renderNoteInto(contentEl, file, comp);
+          if (!conceptSenses.length || file.path !== entry.file.path) return;
+          const sensesBox = contentEl.ownerDocument.createElement("div");
+          sensesBox.className = "lexis-popover-senses";
+          contentEl.insertBefore(sensesBox, contentEl.firstChild);
+          sensesBox.createDiv({ cls: "lexis-section-title", text: this.t("senses.title") });
+          await renderSenseCardList(this.app, sensesBox.createDiv(), { senses: conceptSenses, sourcePath: entry.file.path, conceptTitle: heading.title, t: (key2, vars) => this.t(key2, vars) });
+        };
         if (entry.inline) await this.renderInlineEntryInto(contentEl, entry, comp);
-        else await this.renderNoteInto(contentEl, entry.file, comp);
+        else await renderConceptOverview(entry.file);
         if (this._popover !== pop) return;
         const renderOutline = () => {
           if (entry.inline || this.settings.popoverOutline === false) return;
@@ -9866,7 +9899,7 @@ ${line}---` + data.slice(fm.index + fm[0].length);
         if (tabsEl) {
           const renderFile = async (file) => {
             contentEl.empty();
-            await this.renderNoteInto(contentEl, file, comp);
+            await renderConceptOverview(file);
             if (this._popover !== pop) return false;
             renderOutline();
             this.positionPopover(pop, spanEl);
@@ -10417,7 +10450,7 @@ function renderHighlightSettings(context) {
 }
 function renderVocabularyRules(context) {
   const { obsidian: obsidian9, Setting: Setting15, PathSuggest, topSection, t, save, refresh, accentHex, allTags, hasSuggest, appearanceLabels, createReorderController: createReorderController2, moveItem: moveItem2, addAppearanceButton: addAppearanceButton2 } = context;
-  const rulesGroup = topSection("vocabulary-rules", t("settings.vocabularyRules"));
+  const rulesGroup = topSection("vocabulary-rules", t("settings.inclusionRules"));
   const excludeSetting = new Setting15(rulesGroup).setName(t("settings.excludeTags")).setDesc(t("settings.excludeTagsDesc"));
   excludeSetting.settingEl.addClass("lexis-tags-setting");
   const excludeEditor = excludeSetting.controlEl.createDiv({ cls: "lexis-tag-editor" });
@@ -10471,8 +10504,8 @@ function renderVocabularyRules(context) {
     void addExcludedTags(value);
   });
   renderExcludedTags();
-  const tagColorSection = createSettingsSection(rulesGroup, t("settings.tagColors"), { key: "tag-colors", collapsible: false }).body;
-  const rulesWrap = tagColorSection.createDiv();
+  const tagColorBody = topSection("tag-colors", t("settings.tagColors"));
+  const rulesWrap = tagColorBody.createDiv();
   const renderRules = () => {
     rulesWrap.empty();
     const grid = rulesWrap.createDiv({ cls: "lexis-rule-grid" });
@@ -11546,11 +11579,10 @@ function orderedSectionKeys(available, saved) {
 var SETTINGS_TABS = [
   { id: "general", label: "settings.pageGeneral", desc: "settings.pageGeneralDesc", sections: ["general"], icon: "settings", group: "settings.groupBasic" },
   { id: "mobile", label: "settings.pageMobile", desc: "settings.pageMobileDesc", sections: ["mobile"], icon: "smartphone", group: "settings.groupBasic" },
-  { id: "dictionary", label: "settings.pageDictionary", desc: "settings.pageDictionaryDesc", sections: ["dictionary"], icon: "book", group: "settings.groupContent" },
+  { id: "dictionary", label: "settings.pageDictionary", desc: "settings.pageDictionaryDesc", sections: ["dictionary", "vocabulary-rules"], icon: "book", group: "settings.groupContent" },
   { id: "inline", label: "settings.pageInline", desc: "settings.pageInlineDesc", sections: ["inline"], icon: "link", group: "settings.groupContent" },
   { id: "templates", label: "settings.pageTemplates", desc: "settings.pageTemplatesDesc", sections: ["templates"], icon: "file-plus", group: "settings.groupContent" },
-  { id: "rules", label: "settings.pageRules", desc: "settings.pageRulesDesc", sections: ["vocabulary-rules"], icon: "palette", group: "settings.groupContent" },
-  { id: "highlight", label: "settings.pageHighlight", desc: "settings.pageHighlightDesc", sections: ["highlight"], icon: "highlighter", group: "settings.groupReading" },
+  { id: "highlight", label: "settings.pageHighlight", desc: "settings.pageHighlightDesc", sections: ["highlight", "tag-colors"], icon: "highlighter", group: "settings.groupReading" },
   { id: "popover", label: "settings.pagePopover", desc: "settings.pagePopoverDesc", sections: ["popover"], icon: "layout", group: "settings.groupReading" },
   { id: "pill", label: "settings.pagePill", desc: "settings.pagePillDesc", sections: ["selection-pill"], icon: "mouse-pointer", group: "settings.groupReading" },
   { id: "occurrences", label: "settings.pageOccurrences", desc: "settings.pageOccurrencesDesc", sections: ["occurrences"], icon: "map-pin", group: "settings.groupReading" },
@@ -11619,6 +11651,77 @@ function orderSettingsGroups(sections, saved, label, onOrder) {
 function matchesSettingsSearch(text, query) {
   return query.trim().split(/\s+/u).every((part) => Number.isFinite(fuzzyScore(part, text)));
 }
+function searchTerms(query) {
+  return query.trim().split(/\s+/u).filter(Boolean).map((term) => term.toLowerCase());
+}
+function textMatchRanges(text, terms) {
+  const lower = text.toLowerCase();
+  const raw = [];
+  for (const term of terms) {
+    if (!term) continue;
+    let from = 0;
+    while (from <= lower.length) {
+      const index = lower.indexOf(term, from);
+      if (index < 0) break;
+      raw.push([index, index + term.length]);
+      from = index + term.length;
+    }
+  }
+  raw.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const range of raw) {
+    const last = merged[merged.length - 1];
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else merged.push([range[0], range[1]]);
+  }
+  return merged;
+}
+var HIT_CLASS = "lexis-search-hit";
+function clearSearchHighlights(root) {
+  for (const mark of Array.from(root.querySelectorAll(`mark.${HIT_CLASS}`))) {
+    const parent = mark.parentNode;
+    if (!parent) continue;
+    parent.replaceChild(mark.ownerDocument.createTextNode(mark.textContent || ""), mark);
+    parent.normalize?.();
+  }
+}
+function highlightTermsIn(root, terms) {
+  if (!terms.length) return null;
+  const doc = root.ownerDocument;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent) return NodeFilter.FILTER_REJECT;
+      const tag = parent.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT") return NodeFilter.FILTER_REJECT;
+      if (parent.closest(`mark.${HIT_CLASS}`)) return NodeFilter.FILTER_REJECT;
+      if (!node.nodeValue || !textMatchRanges(node.nodeValue, terms).length) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  const targets2 = [];
+  while (walker.nextNode()) targets2.push(walker.currentNode);
+  let first = null;
+  for (const node of targets2) {
+    const ranges = textMatchRanges(node.nodeValue || "", terms);
+    if (!ranges.length) continue;
+    const text = node.nodeValue || "";
+    const fragment = doc.createDocumentFragment();
+    let cursor = 0;
+    for (const [start, end] of ranges) {
+      if (start > cursor) fragment.appendChild(doc.createTextNode(text.slice(cursor, start)));
+      const mark = doc.createElement("mark");
+      mark.className = HIT_CLASS;
+      mark.textContent = text.slice(start, end);
+      fragment.appendChild(mark);
+      if (!first) first = mark;
+      cursor = end;
+    }
+    if (cursor < text.length) fragment.appendChild(doc.createTextNode(text.slice(cursor)));
+    node.parentNode?.replaceChild(fragment, node);
+  }
+  return first;
+}
 function createSettingsSearch({ container, tabs, panels, sections, activeTab, t, setIcon: setIcon12, onRefresh }) {
   const search = container.createDiv({ cls: "lexis-settings-search" });
   tabs.before(search);
@@ -11628,16 +11731,45 @@ function createSettingsSearch({ container, tabs, panels, sections, activeTab, t,
   setIcon12(clear, "x");
   const empty = container.createDiv({ cls: "lexis-settings-search-empty", text: t("settings.noSearchResults"), attr: { role: "status" } });
   const folds = /* @__PURE__ */ new Map();
+  const crumbs = /* @__PURE__ */ new Map();
+  const crumbFor = (section, pageLabel) => {
+    let crumb = crumbs.get(section);
+    if (!crumb) {
+      crumb = section.ownerDocument.createElement("div");
+      crumb.className = "lexis-settings-hit-breadcrumb";
+      section.parentElement?.insertBefore(crumb, section);
+      crumbs.set(section, crumb);
+    }
+    crumb.replaceChildren();
+    const page = crumb.createSpan({ cls: "lexis-settings-hit-crumb-page", text: pageLabel });
+    const title = section.querySelector(".lexis-settings-section-title")?.textContent?.trim() || "";
+    if (title && title !== pageLabel) {
+      crumb.createSpan({ cls: "lexis-settings-hit-crumb-sep", text: "\u203A" });
+      crumb.createSpan({ cls: "lexis-settings-hit-crumb-section", text: title });
+    }
+    crumb.title = title && title !== pageLabel ? `${pageLabel} \u203A ${title}` : pageLabel;
+    crumb.addEventListener("click", () => {
+      const terms = searchTerms(input.value);
+      setSettingsSectionOpen(section, true);
+      clearSearchHighlights(container);
+      const hit = highlightTermsIn(section, terms);
+      (hit || section).scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+    return crumb;
+  };
   const refresh = () => {
     const query = input.value.trim();
+    const terms = searchTerms(query);
     clear.hidden = !query;
     tabs.hidden = !!query;
     container.classList.toggle("is-searching", !!query);
+    clearSearchHighlights(container);
     for (const handle of container.querySelectorAll(".lexis-six-dots")) handle.disabled = !!query;
     if (!query) {
       for (const [section, open] of folds) setSettingsSectionOpen(section, open);
       folds.clear();
     }
+    for (const crumb of crumbs.values()) crumb.hidden = true;
     let count = 0;
     for (const [id, panel] of panels) {
       const label = panel.querySelector(".lexis-settings-search-group-label");
@@ -11647,12 +11779,20 @@ function createSettingsSearch({ container, tabs, panels, sections, activeTab, t,
         if (section.parentElement !== panel) continue;
         const found = !query || matchesSettingsSearch(`${label.textContent} ${section.textContent}`, query);
         section.hidden = !found;
-        if (!found) continue;
+        const crumb = crumbs.get(section);
+        if (!found) {
+          if (crumb) crumb.hidden = true;
+          continue;
+        }
         matched = true;
         count++;
-        if (query) for (const fold of [section, ...section.querySelectorAll("details.lexis-settings-group")]) {
-          if (!folds.has(fold)) folds.set(fold, fold.open);
-          setSettingsSectionOpen(fold, true);
+        if (query) {
+          for (const fold of [section, ...section.querySelectorAll("details.lexis-settings-group")]) {
+            if (!folds.has(fold)) folds.set(fold, fold.open);
+            setSettingsSectionOpen(fold, true);
+          }
+          const crumb2 = crumbFor(section, label.textContent?.trim() || "");
+          crumb2.hidden = false;
         }
       }
       panel.hidden = query ? !matched : id !== activeTab();
@@ -11693,8 +11833,14 @@ function createSettingsNavigation(container, sections, options) {
   let assignments = { ...options.assignments };
   let active = tabOrder.includes(options.activeTab) ? options.activeTab : "general";
   const buttons = /* @__PURE__ */ new Map(), panels = /* @__PURE__ */ new Map();
+  const dots = /* @__PURE__ */ new Map();
+  const pageResets = /* @__PURE__ */ new Map();
+  const sectionResets = /* @__PURE__ */ new Map();
+  let onlyModified = false;
   let search;
   let refreshFoldAction = () => {
+  };
+  let refreshModifiers = () => {
   };
   const activate = (id, persist = true) => {
     const changed = active !== id;
@@ -11729,6 +11875,9 @@ function createSettingsNavigation(container, sections, options) {
     const button = wrapper.createEl("button", { cls: "lexis-settings-tab", attr: { type: "button", role: "tab" } });
     if (icon) options.setIcon(button.createSpan({ cls: "lexis-settings-nav-icon" }), icon);
     button.createSpan({ cls: "lexis-settings-nav-label", text: name });
+    const dot = button.createSpan({ cls: "lexis-settings-nav-dot", attr: { "aria-hidden": "true" } });
+    dot.hidden = true;
+    dots.set(id, dot);
     button.id = `${prefix}-${id}`;
     const panel = container.createDiv({ cls: "lexis-settings-tabpanel lexis-settings-sections" });
     panel.id = `${button.id}-panel`;
@@ -11737,6 +11886,16 @@ function createSettingsNavigation(container, sections, options) {
     const pageHead = panel.createDiv({ cls: "lexis-settings-page-head" });
     pageHead.createDiv({ cls: "lexis-settings-page-title", text: name });
     if (desc) pageHead.createDiv({ cls: "lexis-settings-page-desc", text: options.t(desc) });
+    if (options.modifiers?.canResetPage(id)) {
+      const reset = pageHead.createEl("button", { cls: "lexis-settings-page-reset", attr: { type: "button" } });
+      options.setIcon(reset, "rotate-ccw");
+      const resetLabel = options.t("settings.resetPage");
+      reset.setAttribute("aria-label", resetLabel);
+      reset.title = resetLabel;
+      reset.disabled = true;
+      reset.addEventListener("click", () => options.modifiers?.resetPage(id));
+      pageResets.set(id, reset);
+    }
     panel.createDiv({ cls: "lexis-settings-search-group-label", text: name }).hidden = true;
     button.setAttribute("aria-controls", panel.id);
     buttons.set(id, button);
@@ -11777,9 +11936,38 @@ function createSettingsNavigation(container, sections, options) {
     }
   }));
   for (const [id, panel] of panels) addSorter(id, panel);
+  const sectionsPerPage = /* @__PURE__ */ new Map();
+  for (const key of sections.keys()) {
+    const page = tabFor(key);
+    sectionsPerPage.set(page, (sectionsPerPage.get(page) || 0) + 1);
+  }
+  for (const [key, section] of sections) {
+    if (!options.modifiers?.canResetSection(key)) continue;
+    if ((sectionsPerPage.get(tabFor(key)) || 0) <= 1) continue;
+    const summary = section.querySelector(":scope > summary");
+    if (!summary) continue;
+    const reset = section.ownerDocument.createElement("button");
+    reset.className = "lexis-settings-section-reset";
+    reset.setAttribute("type", "button");
+    const resetLabel = options.t("settings.resetSection");
+    reset.setAttribute("aria-label", resetLabel);
+    reset.title = resetLabel;
+    reset.disabled = true;
+    options.setIcon(reset, "rotate-ccw");
+    reset.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      options.modifiers?.resetSection(key);
+    });
+    summary.appendChild(reset);
+    sectionResets.set(key, reset);
+  }
   for (const [key, section] of sections) sorters.get(tabFor(key)).attach(section, section.querySelector(":scope > summary"), key);
   orderSettingsGroups(sections, options.groupOrder, options.t("settings.reorder"), options.onGroupOrderChange);
-  search = createSettingsSearch({ container, tabs, panels, sections, activeTab: () => active, t: options.t, setIcon: options.setIcon, onRefresh: () => refreshFoldAction() });
+  search = createSettingsSearch({ container, tabs, panels, sections, activeTab: () => active, t: options.t, setIcon: options.setIcon, onRefresh: () => {
+    refreshFoldAction();
+    refreshModifiers();
+  } });
   const tools = header.createDiv({ cls: "lexis-settings-tab-tools" });
   const action = (icon, title, run) => {
     const button = tools.createEl("button", { attr: { type: "button", title: options.t(title), "aria-label": options.t(title) } });
@@ -11843,6 +12031,14 @@ function createSettingsNavigation(container, sections, options) {
   };
   container.addEventListener("toggle", refreshFoldAction, true);
   tools.appendChild(rename);
+  const onlyBtn = action("list-filter", "settings.onlyModified", () => {
+    onlyModified = !onlyModified;
+    onlyBtn.setAttribute("aria-pressed", String(onlyModified));
+    onlyBtn.classList.toggle("is-active", onlyModified);
+    refreshModifiers();
+  });
+  onlyBtn.dataset.settingsOnlyModified = "";
+  onlyBtn.setAttribute("aria-pressed", "false");
   addTab.addEventListener("click", () => {
     void (async () => {
       const result = await options.requestTabName?.("");
@@ -11860,7 +12056,42 @@ function createSettingsNavigation(container, sections, options) {
       activate(group.id);
     })();
   });
+  refreshModifiers = () => {
+    const mods = options.modifiers;
+    const searching = container.classList.contains("is-searching");
+    const modifiedPages = /* @__PURE__ */ new Set();
+    if (mods) {
+      for (const id of tabOrder) {
+        const modified = mods.pageModified(id);
+        if (modified) modifiedPages.add(id);
+        const dot = dots.get(id);
+        if (dot) dot.hidden = !modified;
+        const reset = pageResets.get(id);
+        if (reset) reset.disabled = !modified;
+      }
+      for (const [key, reset] of sectionResets) reset.disabled = !mods.sectionModified(key);
+    }
+    const filtering = onlyModified && !searching && modifiedPages.size > 0;
+    container.classList.toggle("is-only-modified", filtering);
+    for (const id of tabOrder) {
+      const wrapper = buttons.get(id)?.parentElement;
+      if (wrapper) wrapper.hidden = filtering && !modifiedPages.has(id);
+    }
+    if (filtering) {
+      for (const [key, section] of sections) section.hidden = !mods.sectionModified(key);
+      if (!modifiedPages.has(active)) {
+        const first = tabOrder.find((id) => modifiedPages.has(id));
+        if (first) activate(first, false);
+      }
+    } else if (!searching) {
+      for (const section of sections.values()) section.hidden = false;
+    }
+  };
+  container.addEventListener("change", () => refreshModifiers());
+  container.addEventListener("input", () => refreshModifiers());
   activate(active, false);
+  refreshModifiers();
+  return { refreshModifiers };
 }
 
 // src/settings-review-goals.ts
@@ -12622,6 +12853,155 @@ function annotateSettingControlLayouts(root) {
   }
 }
 
+// src/settings-modifiers.ts
+var defaults = DEFAULT_SETTINGS;
+var NON_RESETTABLE_KEYS = /* @__PURE__ */ new Set([
+  // 导航 / 折叠 / 排序状态
+  "settingsSectionOrder",
+  "settingsActiveTab",
+  "settingsTabOrder",
+  "settingsTabAssignments",
+  "settingsGroupOrder",
+  "settingsTabNames",
+  "settingsCustomTabs",
+  "inlineCollapsedGroups",
+  "inlineSettingsCollapsed",
+  "inlineCategoryOrder",
+  "inlineFileOrder",
+  "inlineCategoryOrderByParent",
+  "statusBarExpanded",
+  "homeRetireCollapsed",
+  "homeSuspendedCollapsed",
+  "homeArchivedCollapsed",
+  "lastSelectionFolder",
+  "lastReviewLinkSource",
+  "lastReviewHub",
+  "reviewRetentionConfirmed",
+  // 用户内容 / 数据集合
+  "vocabTags",
+  "dicts",
+  "vocabFolders",
+  "excludeTags",
+  "marginNoteSources",
+  "highlightProfiles",
+  "activeProfileId",
+  "tagRules",
+  "entryColors",
+  // 内联颜色等自定义映射
+  "inlineCategoryColors",
+  "inlineCategoryOpacity",
+  "inlineCategoryHighlight",
+  "inlineFileColors",
+  "inlineFileOpacity",
+  "inlineFileHighlight",
+  "inlineSourceHighlight",
+  // 复习记录 / 计划 / 状态
+  "reviewLog",
+  "reviewHistory",
+  "reviewEvents",
+  "reviewAddedAt",
+  "reviewCardMeta",
+  "reviewCatalogInitialized",
+  "reviewPriorities",
+  "syntaxCardStates",
+  "suspendedReviewItems",
+  "reviewPlans",
+  "reviewDailyTargets",
+  "reviewGoalHistory",
+  // 敏感 / 高风险
+  "bridgeToken",
+  "dataFolder",
+  "language"
+]);
+var objectDefaults = /* @__PURE__ */ new Map();
+for (const key of Object.keys(defaults)) {
+  const value = defaults[key];
+  if (value && typeof value === "object") objectDefaults.set(key, value);
+}
+function defaultValue(key) {
+  if (!Object.prototype.hasOwnProperty.call(defaults, key)) return void 0;
+  const raw = defaults[key];
+  if (raw && typeof raw === "object") {
+    try {
+      return structuredClone(raw);
+    } catch {
+      return JSON.parse(JSON.stringify(raw));
+    }
+  }
+  return raw;
+}
+function sameSettingValue(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== typeof b) return false;
+  if (typeof a === "object" && typeof b === "object") {
+    try {
+      return JSON.stringify(a) === JSON.stringify(b);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+function isResettableKey(key) {
+  return Object.prototype.hasOwnProperty.call(defaults, key) && !NON_RESETTABLE_KEYS.has(key);
+}
+function configKeys(keys) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const key of keys) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (isResettableKey(key)) out.push(key);
+  }
+  return out;
+}
+function keysModified(settings, keys) {
+  for (const key of keys) {
+    if (!isResettableKey(key)) continue;
+    if (!sameSettingValue(settings[key], defaultValue(key))) return true;
+  }
+  return false;
+}
+function resetKeys(settings, keys) {
+  const changed = [];
+  for (const key of keys) {
+    if (!isResettableKey(key)) continue;
+    const next = defaultValue(key);
+    if (sameSettingValue(settings[key], next)) continue;
+    settings[key] = next;
+    changed.push(key);
+  }
+  return changed;
+}
+function createSettingsReadCapture(target) {
+  const reads = /* @__PURE__ */ new Map();
+  let current = null;
+  const proxy = new Proxy(target, {
+    get(object, prop, receiver) {
+      if (current && typeof prop === "string") {
+        let set = reads.get(current);
+        if (!set) reads.set(current, set = /* @__PURE__ */ new Set());
+        set.add(prop);
+      }
+      return Reflect.get(object, prop, receiver);
+    },
+    set(object, prop, value, receiver) {
+      return Reflect.set(object, prop, value, receiver);
+    }
+  });
+  return {
+    proxy,
+    begin(key) {
+      current = key;
+      if (!reads.has(key)) reads.set(key, /* @__PURE__ */ new Set());
+    },
+    end() {
+      current = null;
+    },
+    reads
+  };
+}
+
 // src/settings-tab.ts
 var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingTab2, Setting: Setting15, Notice: Notice26, TFolder: TFolder3, DEFAULT_SETTINGS: DEFAULT_SETTINGS2, cssColorToHex: cssColorToHex2, addAppearanceButton: addAppearanceButton2, createReorderController: createReorderController2, moveItem: moveItem2, LEXIS_HOME_VIEW: LEXIS_HOME_VIEW2, LEXIS_REVIEW_VIEW: LEXIS_REVIEW_VIEW2 }) => {
   const PathSuggest = createPathSuggest(obsidian9);
@@ -12670,7 +13050,16 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
       const t = (key, vars) => this.plugin.t(key, vars);
       const document2 = containerEl.ownerDocument;
       const accentHex = cssColorToHex2(document2.defaultView?.getComputedStyle(document2.body).getPropertyValue("--text-accent") || "", document2);
-      const save = () => this.plugin.saveSettings();
+      let refreshModifiersNav = () => {
+      };
+      const save = () => {
+        const pending = this.plugin.saveSettings();
+        void pending.then(() => refreshModifiersNav());
+        return pending;
+      };
+      const readCapture = createSettingsReadCapture(this.plugin.settings);
+      const realSettings = this.plugin.settings;
+      this.plugin.settings = readCapture.proxy;
       const refresh = () => this.plugin.refreshAllViews();
       const appearanceLabels = {
         color: t("settings.highlightColor"),
@@ -12689,6 +13078,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
       const sectionsContainer = containerEl.createDiv({ cls: "lexis-settings-navigation" });
       const sections = /* @__PURE__ */ new Map();
       const topSection = (key, title2, options = {}) => {
+        readCapture.begin(key);
         const body = this.section(sectionsContainer, title2, options);
         const section = body.parentElement;
         section.dataset.lexisSectionKey = key;
@@ -12931,7 +13321,46 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
         this.plugin.bridge.restart();
         this.rerender();
       }));
-      createSettingsNavigation(sectionsContainer, sections, {
+      readCapture.end();
+      this.plugin.settings = realSettings;
+      const assignments = this.plugin.settings.settingsTabAssignments || {};
+      const groupsForPages = settingsTabGroups(this.plugin.settings.settingsCustomTabs || [], this.plugin.settings.settingsTabNames || {}, t);
+      const sectionConfig = /* @__PURE__ */ new Map();
+      for (const [key, readKeys] of readCapture.reads) sectionConfig.set(key, configKeys(readKeys));
+      const pageConfig = /* @__PURE__ */ new Map();
+      for (const [key, readKeys] of sectionConfig) {
+        if (!readKeys.length) continue;
+        const page = settingsTabForSection(key, assignments, groupsForPages);
+        const merged = new Set(pageConfig.get(page) || []);
+        for (const readKey of readKeys) merged.add(readKey);
+        pageConfig.set(page, [...merged]);
+      }
+      const settingsRecord = () => this.plugin.settings;
+      const mods = {
+        canResetPage: (id) => (pageConfig.get(id)?.length || 0) > 0,
+        canResetSection: (key) => (sectionConfig.get(key)?.length || 0) > 0,
+        pageModified: (id) => keysModified(settingsRecord(), pageConfig.get(id) || []),
+        sectionModified: (key) => keysModified(settingsRecord(), sectionConfig.get(key) || []),
+        resetPage: (id) => {
+          void (async () => {
+            const changed = resetKeys(settingsRecord(), pageConfig.get(id) || []);
+            if (changed.length) {
+              await save();
+              this.rerender();
+            }
+          })();
+        },
+        resetSection: (key) => {
+          void (async () => {
+            const changed = resetKeys(settingsRecord(), sectionConfig.get(key) || []);
+            if (changed.length) {
+              await save();
+              this.rerender();
+            }
+          })();
+        }
+      };
+      const navigation = createSettingsNavigation(sectionsContainer, sections, {
         activeTab: this.plugin.settings.settingsActiveTab,
         sectionOrder: this.plugin.settings.settingsSectionOrder,
         t,
@@ -12941,6 +13370,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
         groupOrder: this.plugin.settings.settingsGroupOrder,
         tabNames: this.plugin.settings.settingsTabNames,
         customTabs: this.plugin.settings.settingsCustomTabs,
+        modifiers: mods,
         requestTabName: (current, deletable) => askSettingsTabName(
           this.app,
           t(current ? "settings.renameTab" : "settings.addTab"),
@@ -12966,8 +13396,8 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
           this.plugin.settings.settingsTabOrder = order;
           void save();
         },
-        onAssignmentsChange: (assignments) => {
-          this.plugin.settings.settingsTabAssignments = assignments;
+        onAssignmentsChange: (assignments2) => {
+          this.plugin.settings.settingsTabAssignments = assignments2;
           void save();
         },
         onGroupOrderChange: (orders) => {
@@ -12975,6 +13405,7 @@ var createSettingsTab = ({ obsidian: obsidian9, PluginSettingTab: PluginSettingT
           void save();
         }
       });
+      refreshModifiersNav = navigation.refreshModifiers;
       new Setting15(dictSection).setName(t("settings.rebuild")).addButton((b) => b.setButtonText(t("settings.rebuildNow")).onClick(() => {
         void this.plugin.rebuildIndex(true);
         this.renderStats();
@@ -14001,6 +14432,8 @@ var LexisQuickSearch = class extends import_obsidian43.Modal {
     this.rows = [];
     this.filtered = [];
     this.cursor = 0;
+    this.senseCounts = /* @__PURE__ */ new Map();
+    this.sensePending = /* @__PURE__ */ new Set();
   }
   onOpen() {
     this.setTitle(this.host.t("quickSearch.title"));
@@ -14075,6 +14508,32 @@ var LexisQuickSearch = class extends import_obsidian43.Modal {
     this.filtered = scored.slice(0, MAX_RESULTS).map((item) => item.row);
     this.renderList();
   }
+  renderSenseBadge(parent, count) {
+    if (count <= 0) return;
+    let badge = parent.querySelector(".lexis-quick-search-senses");
+    if (!badge) badge = parent.createSpan({ cls: "lexis-quick-search-senses" });
+    badge.setText(`\xD7${count}`);
+  }
+  /** 概念义项数「×N」按文件懒计算并缓存；结果回来后只更新仍连在页面上的行。 */
+  applySenseBadge(row, parent) {
+    const file = row.entry.file;
+    if (!this.host.senseCount || row.entry.inline || !file) return;
+    const path = file.path;
+    const known = this.senseCounts.get(path);
+    if (known !== void 0) {
+      this.renderSenseBadge(parent, known);
+      return;
+    }
+    if (this.sensePending.has(path)) return;
+    this.sensePending.add(path);
+    void this.host.senseCount(file).then((count) => {
+      this.sensePending.delete(path);
+      this.senseCounts.set(path, count);
+      if (count > 0 && parent.isConnected) this.renderSenseBadge(parent, count);
+    }).catch(() => {
+      this.sensePending.delete(path);
+    });
+  }
   renderList() {
     const t = (key, vars) => this.host.t(key, vars);
     const list = this.listEl;
@@ -14091,10 +14550,12 @@ var LexisQuickSearch = class extends import_obsidian43.Modal {
     this.filtered.forEach((row, index) => {
       const item = list.createDiv({ cls: `lexis-quick-search-row${index === this.cursor ? " is-active" : ""}` });
       item.setAttribute("role", "button");
+      if (row.entry.file) item.dataset.path = row.entry.file.path;
       const main = item.createDiv({ cls: "lexis-quick-search-main" });
       main.createSpan({ cls: "lexis-quick-search-title", text: row.title });
       if (row.aliases.length) main.createSpan({ cls: "lexis-quick-search-alias", text: `+${row.aliases.length}`, attr: { title: row.aliases.join(" / ") } });
       if (row.archived) main.createSpan({ cls: "lexis-quick-search-badge", text: t("quickSearch.archived") });
+      this.applySenseBadge(row, main);
       if (row.dictionary) item.createSpan({ cls: "lexis-quick-search-dict", text: row.dictionary });
       item.addEventListener("mousedown", (event) => {
         event.preventDefault();
@@ -14275,7 +14736,8 @@ function createHighlightProfileRuntime() {
         openEntry: (entry) => {
           if (entry.inline) void host.openInlineEntry(entry, false);
           else void host.app.workspace.getLeaf(false).openFile(entry.file);
-        }
+        },
+        senseCount: (file) => host.conceptSensesFor(file).then((list) => list.length)
       }).open();
     }
     /** 列出同名（跨词典）的词条文件，标出目前实际生效的那个。 */

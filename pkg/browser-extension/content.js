@@ -27,6 +27,13 @@ function positionSelBtn() {
   selBtn.lexisMenuPosition?.();
 }
 function hasWordContent(text) { return /[\p{L}\p{N}]/u.test(text); }
+// 把 #rrggbb 转成带透明度的 rgba，用于药丸配色（透明度只作用于底色，文字仍不透明）
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
 function isSelectionCandidate(text) {
   if (!text || text.length > 60 || !hasWordContent(text)) return false;
   const hasCjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
@@ -89,6 +96,16 @@ function onSelect() {
   const pill = document.createElement("div");
   pill.lang = LexisWebI18n.language();
   pill.className = "lexis-web-selpill";
+  // 同步主插件的划词药丸自定义：图标化 / 底色 / 透明度 / 分隔线（老扩展无字段时回退默认）。
+  const pillCfg = styleCfg || {};
+  const pillColor = String(pillCfg.selectionPillColor || "").trim();
+  const pillOpacity = Math.min(1, Math.max(0.4, Number(pillCfg.selectionPillOpacity) || 1));
+  const pillIconOnly = pillCfg.selectionPillIconOnly !== false;
+  pill.style.setProperty("--lexis-web-fg", textColorFor(pillColor || "#7c5cff"));
+  if (pillColor) pill.style.setProperty("--lexis-web-color", pillColor);
+  if (pillOpacity < 1) pill.style.background = hexToRgba(pillColor || "#7c5cff", pillOpacity);
+  if (pillCfg.selectionPillDividers === false) pill.classList.add("no-dividers");
+  pill.classList.toggle("is-icon-only", pillIconOnly);
 
   const addBtn = document.createElement("button");
   addBtn.className = "lexis-web-selbtn-pill";
@@ -107,8 +124,8 @@ function onSelect() {
   if (dicts.length > 1) {
     folderBtn = document.createElement("button");
     folderBtn.className = "lexis-web-selbtn-pill lexis-web-selfolder";
-    folderBtn.textContent = fname(selFolder);
-    folderBtn.title = webT("selectionFolder");
+    folderBtn.textContent = pillIconOnly ? "📁" : fname(selFolder);
+    folderBtn.title = webT("selectionFolder") + ": " + fname(selFolder);
     folderBtn.addEventListener("mousedown", (e) => e.preventDefault());
     let flist = null;
     const closeFList = () => { if (flist) { flist.remove(); flist = null; document.removeEventListener("mousedown", onFDown); } };
@@ -129,7 +146,8 @@ function onSelect() {
           selFolder = f;
           lastSelectionFolder = f;
           void chrome.storage.local.set({ lastSelectionFolder: f });
-          folderBtn.textContent = fname(f); closeFList();
+          folderBtn.textContent = pillIconOnly ? "📁" : fname(f);
+          folderBtn.title = webT("selectionFolder") + ": " + fname(f); closeFList();
         });
         flist.appendChild(it);
       });

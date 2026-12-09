@@ -140,6 +140,7 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
         index: Map<string, import("./types").LexisEntry>;
         dictSettingForFile: (file: TFile | null | undefined) => import("./types").DictionarySetting | null;
         openInlineEntry: (entry: import("./types").LexisEntry, newTab: boolean) => Promise<void>;
+        conceptSensesFor: (file: TFile) => Promise<Array<unknown>>;
       };
       new LexisQuickSearch(host.app, {
         app: host.app,
@@ -153,6 +154,7 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
           if (entry.inline) void host.openInlineEntry(entry, false);
           else void host.app.workspace.getLeaf(false).openFile(entry.file);
         },
+        senseCount: (file) => host.conceptSensesFor(file).then((list) => list.length),
       }).open();
     }
 

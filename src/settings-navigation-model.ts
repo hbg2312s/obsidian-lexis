@@ -21,12 +21,11 @@ export const SETTINGS_TABS: readonly SettingsPageDef[] = [
   { id: "general", label: "settings.pageGeneral", desc: "settings.pageGeneralDesc", sections: ["general"], icon: "settings", group: "settings.groupBasic" },
   { id: "mobile", label: "settings.pageMobile", desc: "settings.pageMobileDesc", sections: ["mobile"], icon: "smartphone", group: "settings.groupBasic" },
 
-  { id: "dictionary", label: "settings.pageDictionary", desc: "settings.pageDictionaryDesc", sections: ["dictionary"], icon: "book", group: "settings.groupContent" },
+  { id: "dictionary", label: "settings.pageDictionary", desc: "settings.pageDictionaryDesc", sections: ["dictionary", "vocabulary-rules"], icon: "book", group: "settings.groupContent" },
   { id: "inline", label: "settings.pageInline", desc: "settings.pageInlineDesc", sections: ["inline"], icon: "link", group: "settings.groupContent" },
   { id: "templates", label: "settings.pageTemplates", desc: "settings.pageTemplatesDesc", sections: ["templates"], icon: "file-plus", group: "settings.groupContent" },
-  { id: "rules", label: "settings.pageRules", desc: "settings.pageRulesDesc", sections: ["vocabulary-rules"], icon: "palette", group: "settings.groupContent" },
 
-  { id: "highlight", label: "settings.pageHighlight", desc: "settings.pageHighlightDesc", sections: ["highlight"], icon: "highlighter", group: "settings.groupReading" },
+  { id: "highlight", label: "settings.pageHighlight", desc: "settings.pageHighlightDesc", sections: ["highlight", "tag-colors"], icon: "highlighter", group: "settings.groupReading" },
   { id: "popover", label: "settings.pagePopover", desc: "settings.pagePopoverDesc", sections: ["popover"], icon: "layout", group: "settings.groupReading" },
   { id: "pill", label: "settings.pagePill", desc: "settings.pagePillDesc", sections: ["selection-pill"], icon: "mouse-pointer", group: "settings.groupReading" },
   { id: "occurrences", label: "settings.pageOccurrences", desc: "settings.pageOccurrencesDesc", sections: ["occurrences"], icon: "map-pin", group: "settings.groupReading" },

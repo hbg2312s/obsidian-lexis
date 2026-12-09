@@ -6,6 +6,15 @@ import { createSettingsSearch } from "./settings-search";
 import type { SettingsTabNameResult } from "./settings-tab-name-modal";
 export { SETTINGS_TABS, reorderVisibleSections } from "./settings-navigation-model";
 
+export interface SettingsModifiersApi {
+  canResetPage(id: string): boolean;
+  canResetSection(key: string): boolean;
+  pageModified(id: string): boolean;
+  sectionModified(key: string): boolean;
+  resetPage(id: string): void;
+  resetSection(key: string): void;
+}
+
 interface NavigationOptions {
   activeTab: string;
   sectionOrder: unknown;
@@ -23,11 +32,12 @@ interface NavigationOptions {
   customTabs?: SettingsTabGroup[];
   requestTabName?(current: string, deletable?: boolean): Promise<SettingsTabNameResult>;
   onGroupsChange?(names: Record<string, string>, custom: SettingsTabGroup[]): void;
+  modifiers?: SettingsModifiersApi;
 }
 let navigationSequence = 0;
 
 /** Keep live controls while organizing and searching all settings. */
-export function createSettingsNavigation(container: HTMLElement, sections: Map<string, HTMLElement>, options: NavigationOptions): void {
+export function createSettingsNavigation(container: HTMLElement, sections: Map<string, HTMLElement>, options: NavigationOptions): { refreshModifiers: () => void } {
   const prefix = `lexis-settings-navigation-${++navigationSequence}`;
   const header = container.createDiv({ cls: "lexis-settings-navigation-header" }); container.before(header);
   const tabs = header.createDiv({ cls: "lexis-settings-tabs", attr: { role: "tablist", "aria-label": options.t("settings.title") } });
@@ -39,8 +49,13 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
   let assignments = { ...options.assignments };
   let active = tabOrder.includes(options.activeTab) ? options.activeTab : "general";
   const buttons = new Map<string, HTMLButtonElement>(), panels = new Map<string, HTMLElement>();
+  const dots = new Map<string, HTMLElement>();
+  const pageResets = new Map<string, HTMLButtonElement>();
+  const sectionResets = new Map<string, HTMLButtonElement>();
+  let onlyModified = false;
   let search: ReturnType<typeof createSettingsSearch>;
   let refreshFoldAction = () => {};
+  let refreshModifiers = () => {};
   const activate = (id: string, persist = true) => {
     const changed = active !== id; active = id;
     for (const [key, button] of buttons) { button.setAttribute("aria-selected", String(key === id)); button.tabIndex = key === id ? 0 : -1; button.parentElement.classList.toggle("is-active", key === id); }
@@ -68,12 +83,22 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     const button = wrapper.createEl("button", { cls: "lexis-settings-tab", attr: { type: "button", role: "tab" } });
     if (icon) options.setIcon(button.createSpan({ cls: "lexis-settings-nav-icon" }), icon);
     button.createSpan({ cls: "lexis-settings-nav-label", text: name });
+    const dot = button.createSpan({ cls: "lexis-settings-nav-dot", attr: { "aria-hidden": "true" } });
+    dot.hidden = true; dots.set(id, dot);
     button.id = `${prefix}-${id}`;
     const panel = container.createDiv({ cls: "lexis-settings-tabpanel lexis-settings-sections" });
     panel.id = `${button.id}-panel`; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", button.id);
     const pageHead = panel.createDiv({ cls: "lexis-settings-page-head" });
     pageHead.createDiv({ cls: "lexis-settings-page-title", text: name });
     if (desc) pageHead.createDiv({ cls: "lexis-settings-page-desc", text: options.t(desc) });
+    if (options.modifiers?.canResetPage(id)) {
+      const reset = pageHead.createEl("button", { cls: "lexis-settings-page-reset", attr: { type: "button" } });
+      options.setIcon(reset, "rotate-ccw");
+      const resetLabel = options.t("settings.resetPage");
+      reset.setAttribute("aria-label", resetLabel); reset.title = resetLabel; reset.disabled = true;
+      reset.addEventListener("click", () => options.modifiers?.resetPage(id));
+      pageResets.set(id, reset);
+    }
     panel.createDiv({ cls: "lexis-settings-search-group-label", text: name }).hidden = true;
     button.setAttribute("aria-controls", panel.id); buttons.set(id, button); panels.set(id, panel);
     button.addEventListener("click", () => activate(id));
@@ -103,9 +128,25 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     },
   }));
   for (const [id, panel] of panels) addSorter(id, panel);
+  const sectionsPerPage = new Map<string, number>();
+  for (const key of sections.keys()) { const page = tabFor(key); sectionsPerPage.set(page, (sectionsPerPage.get(page) || 0) + 1); }
+  for (const [key, section] of sections) {
+    if (!options.modifiers?.canResetSection(key)) continue;
+    if ((sectionsPerPage.get(tabFor(key)) || 0) <= 1) continue;
+    const summary = section.querySelector<HTMLElement>(":scope > summary");
+    if (!summary) continue;
+    const reset = section.ownerDocument.createElement("button");
+    reset.className = "lexis-settings-section-reset"; reset.setAttribute("type", "button");
+    const resetLabel = options.t("settings.resetSection");
+    reset.setAttribute("aria-label", resetLabel); reset.title = resetLabel; reset.disabled = true;
+    options.setIcon(reset, "rotate-ccw");
+    reset.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); options.modifiers?.resetSection(key); });
+    summary.appendChild(reset);
+    sectionResets.set(key, reset);
+  }
   for (const [key, section] of sections) sorters.get(tabFor(key)).attach(section, section.querySelector<HTMLElement>(":scope > summary"), key);
   orderSettingsGroups(sections, options.groupOrder, options.t("settings.reorder"), options.onGroupOrderChange);
-  search = createSettingsSearch({ container, tabs, panels, sections, activeTab: () => active, t: options.t, setIcon: options.setIcon, onRefresh: () => refreshFoldAction() });
+  search = createSettingsSearch({ container, tabs, panels, sections, activeTab: () => active, t: options.t, setIcon: options.setIcon, onRefresh: () => { refreshFoldAction(); refreshModifiers(); } });
   const tools = header.createDiv({ cls: "lexis-settings-tab-tools" });
   const action = (icon: string, title: string, run: () => void) => {
     const button = tools.createEl("button", { attr: { type: "button", title: options.t(title), "aria-label": options.t(title) } });
@@ -152,6 +193,14 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
   };
   container.addEventListener("toggle", refreshFoldAction, true);
   tools.appendChild(rename);
+  const onlyBtn = action("list-filter", "settings.onlyModified", () => {
+    onlyModified = !onlyModified;
+    onlyBtn.setAttribute("aria-pressed", String(onlyModified));
+    onlyBtn.classList.toggle("is-active", onlyModified);
+    refreshModifiers();
+  });
+  onlyBtn.dataset.settingsOnlyModified = "";
+  onlyBtn.setAttribute("aria-pressed", "false");
   addTab.addEventListener("click", () => { void (async () => {
     const result = await options.requestTabName?.(""); if (typeof result !== "string" || !result || !header.isConnected) return;
     const name = result;
@@ -159,5 +208,39 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     addGroup(group); tabs.appendChild(addTab); addSorter(group.id, panels.get(group.id));
     options.onGroupsChange?.(names, custom); options.onTabOrderChange(tabOrder); activate(group.id);
   })(); });
+
+  refreshModifiers = () => {
+    const mods = options.modifiers;
+    const searching = container.classList.contains("is-searching");
+    const modifiedPages = new Set<string>();
+    if (mods) {
+      for (const id of tabOrder) {
+        const modified = mods.pageModified(id);
+        if (modified) modifiedPages.add(id);
+        const dot = dots.get(id); if (dot) dot.hidden = !modified;
+        const reset = pageResets.get(id); if (reset) reset.disabled = !modified;
+      }
+      for (const [key, reset] of sectionResets) reset.disabled = !mods.sectionModified(key);
+    }
+    const filtering = onlyModified && !searching && modifiedPages.size > 0;
+    container.classList.toggle("is-only-modified", filtering);
+    for (const id of tabOrder) {
+      const wrapper = buttons.get(id)?.parentElement;
+      if (wrapper) wrapper.hidden = filtering && !modifiedPages.has(id);
+    }
+    if (filtering) {
+      for (const [key, section] of sections) section.hidden = !mods!.sectionModified(key);
+      if (!modifiedPages.has(active)) {
+        const first = tabOrder.find((id) => modifiedPages.has(id));
+        if (first) activate(first, false);
+      }
+    } else if (!searching) {
+      for (const section of sections.values()) section.hidden = false;
+    }
+  };
+  container.addEventListener("change", () => refreshModifiers());
+  container.addEventListener("input", () => refreshModifiers());
   activate(active, false);
+  refreshModifiers();
+  return { refreshModifiers };
 }

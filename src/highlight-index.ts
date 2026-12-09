@@ -32,6 +32,7 @@ function createHighlightIndex({ Notice, boundedSource, compactMixedScriptSpacing
     declare inlineSourcePaths: Set<string>;
     declare _selfKeysByPath: Map<string, Set<string>>;
     declare _occCache: Map<string, unknown>;
+    declare _conceptSensesCache?: Map<string, unknown>;
     declare _indexBuildId: number;
     declare _rebuildTimer: number;
     declare _pattern: string | null;
@@ -59,6 +60,7 @@ function createHighlightIndex({ Notice, boundedSource, compactMixedScriptSpacing
     maybeRebuild(file: TFile | null, oldPath?: string) {
       const path = file?.path || "";
       this._occCache.clear();
+      if (this._conceptSensesCache) { this._conceptSensesCache.delete(path); if (oldPath) this._conceptSensesCache.delete(oldPath); }
       if (file?.extension === "pdf") this.occurrenceSearch?.invalidatePdf(file.path);
       if (oldPath && /\.pdf$/i.test(oldPath)) this.occurrenceSearch?.invalidatePdf(oldPath);
       if (oldPath && path) {

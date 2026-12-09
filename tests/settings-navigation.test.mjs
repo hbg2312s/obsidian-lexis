@@ -17,8 +17,8 @@ test("every actual top-level settings section belongs to exactly one page", asyn
 
 test("default pages keep stable identities and reject duplicate custom ids", () => {
   const groups = settingsTabGroups([{ id: "custom-one", name: " Mine " }, { id: "custom-one", name: "Duplicate" }, { id: "general", name: "Invalid" }], { highlight: "Style" }, (key) => key);
-  assert.equal(SETTINGS_TABS.length, 14);
-  assert.equal(groups.length, 15);
+  assert.equal(SETTINGS_TABS.length, 13);
+  assert.equal(groups.length, 14);
   assert.equal(groups.find((group) => group.id === "highlight").name, "Style");
   assert.equal(groups.at(-1).name, "Mine");
   assert.equal(settingsTabForSection("data", { data: "custom-one" }, groups), "custom-one");

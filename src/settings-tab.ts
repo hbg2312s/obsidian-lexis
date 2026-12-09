@@ -11,7 +11,7 @@ import { renderStorageSettings } from "./settings-storage-section";
 import { renderReaderSettings } from "./settings-reader-section";
 import { askSettingsTabName } from "./settings-tab-name-modal";
 import { renderSettingsManual, type ManualRuntime } from "./settings-manual";
-import { createSettingsNavigation } from "./settings-navigation";
+import { createSettingsNavigation, type SettingsModifiersApi } from "./settings-navigation";
 import { renderReviewGoalSettings } from "./settings-review-goals";
 import { renderMarginNoteSettings } from "./settings-marginnote";
 import type { MarginNoteExport } from "./marginnote-export";
@@ -22,6 +22,8 @@ import { renderDictionarySettings } from "./settings-dictionaries";
 import { inlineEntryConflictsWithFlashcard } from "./flashcard-syntax";
 import { annotateSettingControlLayouts } from "./settings-control-layout";
 import { DEFAULT_DATA_FOLDER } from "./data-folder";
+import { createSettingsReadCapture, configKeys, keysModified, resetKeys } from "./settings-modifiers";
+import { settingsTabForSection, settingsTabGroups } from "./settings-navigation-model";
 
 export interface SettingsRuntime extends Plugin, ManualRuntime {
   settings: LexisSettings;
@@ -127,7 +129,11 @@ const createSettingsTab = ({ obsidian, PluginSettingTab, Setting, Notice, TFolde
       const t = (key: string, vars?: TranslationVars) => this.plugin.t(key, vars);
       const document = containerEl.ownerDocument;
       const accentHex = cssColorToHex(document.defaultView?.getComputedStyle(document.body).getPropertyValue("--text-accent") || "", document);
-      const save = () => this.plugin.saveSettings();
+      let refreshModifiersNav = () => {};
+      const save = () => { const pending = this.plugin.saveSettings(); void pending.then(() => refreshModifiersNav()); return pending; };
+      const readCapture = createSettingsReadCapture(this.plugin.settings as unknown as Record<string, unknown>);
+      const realSettings = this.plugin.settings;
+      this.plugin.settings = readCapture.proxy as unknown as LexisSettings;
       const refresh = () => this.plugin.refreshAllViews();
       const appearanceLabels = {
         color: t("settings.highlightColor"),
@@ -147,6 +153,7 @@ const createSettingsTab = ({ obsidian, PluginSettingTab, Setting, Notice, TFolde
       const sectionsContainer = containerEl.createDiv({ cls: "lexis-settings-navigation" });
       const sections = new Map<string, HTMLElement>();
       const topSection = (key: string, title: string, options: { open?: boolean; desc?: string } = {}) => {
+        readCapture.begin(key);
         const body = this.section(sectionsContainer, title, options);
         const section = body.parentElement;
         section.dataset.lexisSectionKey = key;
@@ -309,11 +316,35 @@ const createSettingsTab = ({ obsidian, PluginSettingTab, Setting, Notice, TFolde
         .addExtraButton((b) => b.setIcon("copy").setTooltip(t("settings.copyToken")).onClick(async () => { if (this.plugin.settings.bridgeToken) { await navigator.clipboard.writeText(this.plugin.settings.bridgeToken); new Notice(t("notice.tokenCopied")); } }))
         .addExtraButton((b) => b.setIcon("refresh-cw").setTooltip(t("settings.regenerateToken")).onClick(async () => { this.plugin.settings.bridgeToken = this.plugin.bridge.generateToken(); await save(); this.plugin.bridge.restart(); this.rerender(); }));
 
-      createSettingsNavigation(sectionsContainer, sections, {
+      readCapture.end();
+      this.plugin.settings = realSettings;
+      const assignments = this.plugin.settings.settingsTabAssignments || {};
+      const groupsForPages = settingsTabGroups((this.plugin.settings.settingsCustomTabs || []) as Parameters<typeof settingsTabGroups>[0], this.plugin.settings.settingsTabNames || {}, t);
+      const sectionConfig = new Map<string, string[]>();
+      for (const [key, readKeys] of readCapture.reads) sectionConfig.set(key, configKeys(readKeys));
+      const pageConfig = new Map<string, string[]>();
+      for (const [key, readKeys] of sectionConfig) {
+        if (!readKeys.length) continue;
+        const page = settingsTabForSection(key, assignments, groupsForPages);
+        const merged = new Set(pageConfig.get(page) || []);
+        for (const readKey of readKeys) merged.add(readKey);
+        pageConfig.set(page, [...merged]);
+      }
+      const settingsRecord = () => this.plugin.settings as unknown as Record<string, unknown>;
+      const mods: SettingsModifiersApi = {
+        canResetPage: (id) => (pageConfig.get(id)?.length || 0) > 0,
+        canResetSection: (key) => (sectionConfig.get(key)?.length || 0) > 0,
+        pageModified: (id) => keysModified(settingsRecord(), pageConfig.get(id) || []),
+        sectionModified: (key) => keysModified(settingsRecord(), sectionConfig.get(key) || []),
+        resetPage: (id) => { void (async () => { const changed = resetKeys(settingsRecord(), pageConfig.get(id) || []); if (changed.length) { await save(); this.rerender(); } })(); },
+        resetSection: (key) => { void (async () => { const changed = resetKeys(settingsRecord(), sectionConfig.get(key) || []); if (changed.length) { await save(); this.rerender(); } })(); },
+      };
+      const navigation = createSettingsNavigation(sectionsContainer, sections, {
         activeTab: this.plugin.settings.settingsActiveTab, sectionOrder: this.plugin.settings.settingsSectionOrder, t,
         setIcon: obsidian.setIcon, tabOrder: this.plugin.settings.settingsTabOrder,
         assignments: this.plugin.settings.settingsTabAssignments, groupOrder: this.plugin.settings.settingsGroupOrder,
         tabNames: this.plugin.settings.settingsTabNames, customTabs: this.plugin.settings.settingsCustomTabs,
+        modifiers: mods,
         requestTabName: (current, deletable) => askSettingsTabName(this.app, t(current ? "settings.renameTab" : "settings.addTab"), current, t("common.done"),
           deletable ? t("settings.deleteTab") : undefined, deletable ? t("settings.deleteTabHint") : undefined),
         onGroupsChange: (names, custom) => { this.plugin.settings.settingsTabNames = names; this.plugin.settings.settingsCustomTabs = custom; void save(); },
@@ -323,6 +354,7 @@ const createSettingsTab = ({ obsidian, PluginSettingTab, Setting, Notice, TFolde
         onAssignmentsChange: (assignments) => { this.plugin.settings.settingsTabAssignments = assignments; void save(); },
         onGroupOrderChange: (orders) => { this.plugin.settings.settingsGroupOrder = orders; void save(); },
       });
+      refreshModifiersNav = navigation.refreshModifiers;
       new Setting(dictSection).setName(t("settings.rebuild")).addButton((b) => b.setButtonText(t("settings.rebuildNow")).onClick(() => { void this.plugin.rebuildIndex(true); this.renderStats(); }));
       this.statsEl = dictSection.createEl("p", { cls: "lexis-stats" });
       this.renderStats();

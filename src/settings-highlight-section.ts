@@ -179,7 +179,7 @@ export function renderHighlightSettings(this: HighlightSettingsHost, context: Hi
 
 export function renderVocabularyRules(this: HighlightSettingsHost, context: HighlightSectionContext): void {
   const { obsidian, Setting, PathSuggest, topSection, t, save, refresh, accentHex, allTags, hasSuggest, appearanceLabels, createReorderController, moveItem, addAppearanceButton } = context;
-  const rulesGroup = topSection("vocabulary-rules", t("settings.vocabularyRules"));
+  const rulesGroup = topSection("vocabulary-rules", t("settings.inclusionRules"));
   const excludeSetting = new Setting(rulesGroup).setName(t("settings.excludeTags")).setDesc(t("settings.excludeTagsDesc"));
   excludeSetting.settingEl.addClass("lexis-tags-setting");
   const excludeEditor = excludeSetting.controlEl.createDiv({ cls: "lexis-tag-editor" });
@@ -222,8 +222,8 @@ export function renderVocabularyRules(this: HighlightSettingsHost, context: High
   if (hasSuggest) new PathSuggest(this.app, excludeInput.inputEl, () => allTags.filter((tag) => !excludedTags().includes(tag)), (value) => { void addExcludedTags(value); });
   renderExcludedTags();
 
-  const tagColorSection = createSettingsSection(rulesGroup, t("settings.tagColors"), { key: "tag-colors", collapsible: false }).body;
-  const rulesWrap = tagColorSection.createDiv();
+  const tagColorBody = topSection("tag-colors", t("settings.tagColors"));
+  const rulesWrap = tagColorBody.createDiv();
   const renderRules = () => {
     rulesWrap.empty();
     const grid = rulesWrap.createDiv({ cls: "lexis-rule-grid" });

@@ -32,7 +32,7 @@
   padding: calc(4px * var(--lexis-pill-scale, 1)) calc(9px * var(--lexis-pill-scale, 1));
   border: 0;
   background: transparent;
-  color: #fff;
+  color: var(--lexis-web-fg, #fff);
   font-size: calc(12px * var(--lexis-pill-scale, 1));
   font-weight: 600;
   white-space: nowrap;
@@ -50,13 +50,19 @@
   border: 0;
   outline: 0;
   background: rgba(0, 0, 0, .18);
-  color: #fff;
+  color: var(--lexis-web-fg, #fff);
   font-family: inherit;
   font-size: calc(12px * var(--lexis-pill-scale, 1));
   font-weight: 600;
 }
 .lexis-web-selinput::placeholder { color: rgba(255, 255, 255, .45); }
 .lexis-web-selfolder { max-width: calc(110px * var(--lexis-pill-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lexis-web-selpill.no-dividers .lexis-web-selbtn-pill:first-child { border-right: 0; }
+.lexis-web-selpill.is-icon-only .lexis-web-selfolder {
+  max-width: calc(34px * var(--lexis-pill-scale, 1));
+  padding-left: calc(6px * var(--lexis-pill-scale, 1));
+  padding-right: calc(6px * var(--lexis-pill-scale, 1));
+}
 
 .lexis-web-alias-results {
   --lexis-alias-background: #fff;

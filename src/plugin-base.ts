@@ -62,6 +62,7 @@ export class LexisPluginBase extends Plugin {
   declare _popoverComp: Component | null;
   declare readerHover: ReaderHover;
   declare _occCache: Map<string, Occurrence[]>;
+  declare _conceptSensesCache: Map<string, import("./concept-senses").ConceptSense[]>;
   declare _encounters: Record<string, EncounterSummary>;
   declare _encounterStore: EncounterStore;
   _encPending: EncounterMutation[] = [];

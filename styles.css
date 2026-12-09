@@ -2819,3 +2819,91 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
 .lexis-settings-sections .lexis-settings-group > .lexis-settings-group-heading::before { display: none; }
 .lexis-settings-sections .lexis-settings-section > summary,
 .lexis-settings-sections .lexis-settings-group > .lexis-settings-group-heading { padding-left: 2px; }
+
+/* ===== 设置增强：已修改圆点 / 仅看已修改 / 重置 / 搜索面包屑 ===== */
+.lexis-settings-nav-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-left: 4px;
+    border-radius: 50%;
+    background: var(--interactive-accent);
+    opacity: .9;
+}
+.lexis-settings-nav-dot[hidden] { display: none; }
+.lexis-settings-tab-wrapper.is-active .lexis-settings-nav-dot { background: var(--text-accent); }
+
+.lexis-settings-tab-tools button.is-active { color: var(--text-accent); }
+
+.lexis-settings-tab-wrapper[hidden] { display: none !important; }
+
+.lexis-settings-root .lexis-settings-page-head { position: relative; padding-right: 34px; }
+.lexis-settings-page-reset,
+.lexis-settings-section-reset {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-faint);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.lexis-settings-page-reset { position: absolute; top: 0; right: 0; }
+.lexis-settings-page-reset svg,
+.lexis-settings-section-reset svg { width: 15px; height: 15px; }
+.lexis-settings-page-reset:hover,
+.lexis-settings-section-reset:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.lexis-settings-page-reset:disabled,
+.lexis-settings-section-reset:disabled { visibility: hidden; }
+.lexis-settings-root .lexis-settings-section > summary.lexis-settings-section-heading { position: relative; padding-right: 30px; }
+.lexis-settings-section-reset { position: absolute; top: 50%; right: 2px; transform: translateY(-50%); }
+
+.lexis-settings-hit-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 2px 2px;
+    padding: 3px 10px;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+    background: var(--background-secondary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    cursor: pointer;
+}
+.lexis-settings-hit-breadcrumb:hover { color: var(--text-accent); border-color: var(--interactive-accent); }
+.lexis-settings-hit-crumb-page { color: var(--text-muted); }
+.lexis-settings-hit-crumb-sep { color: var(--text-faint); }
+.lexis-settings-hit-crumb-section { color: var(--text-normal); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.lexis-settings-hit-breadcrumb[hidden] { display: none; }
+mark.lexis-search-hit {
+    background: color-mix(in srgb, var(--interactive-accent) 35%, transparent);
+    color: inherit;
+    border-radius: 3px;
+    padding: 0 1px;
+}
+
+/* ===== 概念义项：悬浮卡概览列表 + 快速搜索「×N 义项」 ===== */
+.lexis-popover-senses {
+    margin: 0 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+.lexis-popover-senses .lexis-senses-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.lexis-quick-search-senses {
+    flex: 0 0 auto;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 0.78em;
+    line-height: 1.6;
+    color: var(--text-muted);
+    background: var(--background-modifier-hover);
+}
