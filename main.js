@@ -2217,7 +2217,21 @@ var customMessages = {
   "settings.groupReading": { zh: "\u9605\u8BFB", en: "Reading" },
   "settings.groupReview": { zh: "\u590D\u4E60", en: "Review" },
   "settings.groupSystem": { zh: "\u7CFB\u7EDF", en: "System" },
-  "settings.groupCustom": { zh: "\u81EA\u5B9A\u4E49", en: "Custom" }
+  "settings.groupCustom": { zh: "\u81EA\u5B9A\u4E49", en: "Custom" },
+  "settings.pageGeneralDesc": { zh: "\u8BED\u8A00\u3001\u72B6\u6001\u680F\u3001\u754C\u9762\u5237\u65B0\u7B49\u57FA\u7840\u9879\u3002", en: "Language, status bar and basic refresh behaviour." },
+  "settings.pageMobileDesc": { zh: "\u624B\u673A/\u89E6\u5C4F\u4E0A\u7684\u70B9\u51FB\u4E0E\u5212\u8BCD\u884C\u4E3A\u3002", en: "Tap and selection behaviour on phones and touch screens." },
+  "settings.pageDictionaryDesc": { zh: "\u8BCD\u6761\u6765\u81EA\u54EA\u4E9B\u8BCD\u5178\u4E0E\u6587\u4EF6\u5939\u3002", en: "Which dictionaries and folders your entries come from." },
+  "settings.pageInlineDesc": { zh: "\u5728\u6B63\u6587\u91CC\u76F4\u63A5\u5185\u8054\u5B9A\u4E49\u8BCD\u6761\u3002", en: "Define entries inline in the middle of notes." },
+  "settings.pageTemplatesDesc": { zh: "\u65B0\u5EFA\u8BCD\u6761\u7528\u7684\u6A21\u677F\u4E0E\u7A7A\u7B14\u8BB0\u9884\u8BBE\u3002", en: "Templates and empty-note presets for new entries." },
+  "settings.pageRulesDesc": { zh: "\u54EA\u4E9B\u6807\u7B7E/\u6587\u4EF6\u5939\u7B97\u6536\u5F55\uFF0C\u4EE5\u53CA\u6807\u7B7E\u914D\u8272\u3002", en: "What counts as an entry, plus tag colour rules." },
+  "settings.pageHighlightDesc": { zh: "\u8BCD\u6761\u9AD8\u4EAE\u7684\u65B9\u5F0F\u3001\u8303\u56F4\u4E0E\u5916\u89C2\u3002", en: "How, where and how much entries are highlighted." },
+  "settings.pagePopoverDesc": { zh: "\u60AC\u505C\u9AD8\u4EAE\u8BCD\u65F6\u5F39\u51FA\u7684\u9884\u89C8\u5361\uFF1A\u663E\u793A\u4EC0\u4E48\u3001\u591A\u5927\u3001\u600E\u4E48\u7F29\u653E\u3002", en: "The hover card: what it shows, how big it is, how it scales." },
+  "settings.pagePillDesc": { zh: "\u9009\u4E2D\u6587\u5B57\u65F6\u5F39\u51FA\u7684\u5FEB\u6377\u836F\u4E38\uFF1A\u6309\u94AE\u3001\u5916\u89C2\u3001\u4F4D\u7F6E\u3002", en: "The selection pill: buttons, look and position." },
+  "settings.pageOccurrencesDesc": { zh: "\u51FA\u5904\u4E0E\u5907\u6CE8\u7684\u663E\u793A\u3001\u8303\u56F4\u4E0E\u6A21\u677F\u3002", en: "How sources and notes are shown, scoped and templated." },
+  "settings.pageReviewDesc": { zh: "FSRS \u590D\u4E60\u8C03\u5EA6\u3001\u76EE\u6807\u4E0E\u5361\u7247\u9762\u3002", en: "FSRS scheduling, goals and card faces." },
+  "settings.pageDataDesc": { zh: "\u5B66\u4E60\u6570\u636E\u5B58\u653E\u3001\u4FDD\u7559\u4E0E\u7EF4\u62A4\u8BCA\u65AD\u3002", en: "Where learning data lives, retention and maintenance." },
+  "settings.pageIntegrationsDesc": { zh: "\u672C\u5730\u6865\u63A5\u4E0E MarginNote \u5BFC\u51FA\u3002", en: "The local bridge and MarginNote export." },
+  "settings.pageHelpDesc": { zh: "\u8BED\u6CD5\u624B\u518C\u4E0E\u4F7F\u7528\u8BF4\u660E\u3002", en: "Syntax manual and usage notes." }
 };
 
 // src/i18n.ts
@@ -11530,27 +11544,28 @@ function orderedSectionKeys(available, saved) {
 
 // src/settings-navigation-model.ts
 var SETTINGS_TABS = [
-  { id: "general", label: "settings.pageGeneral", sections: ["general"], icon: "settings", group: "settings.groupBasic" },
-  { id: "mobile", label: "settings.pageMobile", sections: ["mobile"], icon: "smartphone", group: "settings.groupBasic" },
-  { id: "dictionary", label: "settings.pageDictionary", sections: ["dictionary"], icon: "book", group: "settings.groupContent" },
-  { id: "inline", label: "settings.pageInline", sections: ["inline"], icon: "link", group: "settings.groupContent" },
-  { id: "templates", label: "settings.pageTemplates", sections: ["templates"], icon: "file-plus", group: "settings.groupContent" },
-  { id: "rules", label: "settings.pageRules", sections: ["vocabulary-rules"], icon: "palette", group: "settings.groupContent" },
-  { id: "highlight", label: "settings.pageHighlight", sections: ["highlight"], icon: "highlighter", group: "settings.groupReading" },
-  { id: "popover", label: "settings.pagePopover", sections: ["popover"], icon: "layout", group: "settings.groupReading" },
-  { id: "pill", label: "settings.pagePill", sections: ["selection-pill"], icon: "mouse-pointer", group: "settings.groupReading" },
-  { id: "occurrences", label: "settings.pageOccurrences", sections: ["occurrences"], icon: "map-pin", group: "settings.groupReading" },
-  { id: "review", label: "settings.pageReview", sections: ["review"], icon: "repeat", group: "settings.groupReview" },
-  { id: "data", label: "settings.pageData", sections: ["data"], icon: "database", group: "settings.groupSystem" },
-  { id: "integrations", label: "settings.pageIntegrations", sections: ["bridge", "marginnote"], icon: "plug", group: "settings.groupSystem" },
-  { id: "help", label: "settings.pageHelp", sections: ["manual"], icon: "help-circle", group: "settings.groupSystem" }
+  { id: "general", label: "settings.pageGeneral", desc: "settings.pageGeneralDesc", sections: ["general"], icon: "settings", group: "settings.groupBasic" },
+  { id: "mobile", label: "settings.pageMobile", desc: "settings.pageMobileDesc", sections: ["mobile"], icon: "smartphone", group: "settings.groupBasic" },
+  { id: "dictionary", label: "settings.pageDictionary", desc: "settings.pageDictionaryDesc", sections: ["dictionary"], icon: "book", group: "settings.groupContent" },
+  { id: "inline", label: "settings.pageInline", desc: "settings.pageInlineDesc", sections: ["inline"], icon: "link", group: "settings.groupContent" },
+  { id: "templates", label: "settings.pageTemplates", desc: "settings.pageTemplatesDesc", sections: ["templates"], icon: "file-plus", group: "settings.groupContent" },
+  { id: "rules", label: "settings.pageRules", desc: "settings.pageRulesDesc", sections: ["vocabulary-rules"], icon: "palette", group: "settings.groupContent" },
+  { id: "highlight", label: "settings.pageHighlight", desc: "settings.pageHighlightDesc", sections: ["highlight"], icon: "highlighter", group: "settings.groupReading" },
+  { id: "popover", label: "settings.pagePopover", desc: "settings.pagePopoverDesc", sections: ["popover"], icon: "layout", group: "settings.groupReading" },
+  { id: "pill", label: "settings.pagePill", desc: "settings.pagePillDesc", sections: ["selection-pill"], icon: "mouse-pointer", group: "settings.groupReading" },
+  { id: "occurrences", label: "settings.pageOccurrences", desc: "settings.pageOccurrencesDesc", sections: ["occurrences"], icon: "map-pin", group: "settings.groupReading" },
+  { id: "review", label: "settings.pageReview", desc: "settings.pageReviewDesc", sections: ["review"], icon: "repeat", group: "settings.groupReview" },
+  { id: "data", label: "settings.pageData", desc: "settings.pageDataDesc", sections: ["data"], icon: "database", group: "settings.groupSystem" },
+  { id: "integrations", label: "settings.pageIntegrations", desc: "settings.pageIntegrationsDesc", sections: ["bridge", "marginnote"], icon: "plug", group: "settings.groupSystem" },
+  { id: "help", label: "settings.pageHelp", desc: "settings.pageHelpDesc", sections: ["manual"], icon: "help-circle", group: "settings.groupSystem" }
 ];
 function settingsTabGroups(custom = [], names = {}, t) {
   const groups = SETTINGS_TABS.map((tab) => ({
     id: tab.id,
     name: names[tab.id]?.trim() || t(tab.label),
     icon: tab.icon,
-    group: tab.group
+    group: tab.group,
+    desc: "desc" in tab ? tab.desc : void 0
   }));
   for (const group of custom) if (group.id.startsWith("custom-") && group.name.trim() && !groups.some((item) => item.id === group.id)) {
     groups.push({ ...group, name: group.name.trim(), group: group.group || "settings.groupCustom" });
@@ -11691,6 +11706,10 @@ function createSettingsNavigation(container, sections, options) {
     }
     search?.refresh();
     buttons.get(id)?.parentElement?.scrollIntoView({ block: "nearest" });
+    if (!container.classList.contains("is-searching")) {
+      const panel = panels.get(id);
+      if (panel) for (const details of panel.querySelectorAll("details")) details.open = true;
+    }
     if (changed && persist) options.onTabChange(id);
   };
   const tabFor = (key) => settingsTabForSection(key, assignments, groups);
@@ -11700,7 +11719,7 @@ function createSettingsNavigation(container, sections, options) {
   const addTab = tabs.createEl("button", { cls: "lexis-settings-add-tab", attr: { type: "button", "aria-label": options.t("settings.addTab"), title: options.t("settings.addTab") } });
   options.setIcon(addTab, "plus");
   let lastGroup = null;
-  const addGroup = ({ id, name, icon, group }) => {
+  const addGroup = ({ id, name, icon, group, desc }) => {
     if (group && group !== lastGroup) {
       tabs.insertBefore(tabs.createDiv({ cls: "lexis-settings-nav-group", text: options.t(group) }), addTab);
       lastGroup = group;
@@ -11715,6 +11734,9 @@ function createSettingsNavigation(container, sections, options) {
     panel.id = `${button.id}-panel`;
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", button.id);
+    const pageHead = panel.createDiv({ cls: "lexis-settings-page-head" });
+    pageHead.createDiv({ cls: "lexis-settings-page-title", text: name });
+    if (desc) pageHead.createDiv({ cls: "lexis-settings-page-desc", text: options.t(desc) });
     panel.createDiv({ cls: "lexis-settings-search-group-label", text: name }).hidden = true;
     button.setAttribute("aria-controls", panel.id);
     buttons.set(id, button);
@@ -11797,6 +11819,8 @@ function createSettingsNavigation(container, sections, options) {
       custom = custom.map((item) => item.id === group.id ? { ...item, name } : item);
       const labelEl = buttons.get(group.id)?.querySelector(".lexis-settings-nav-label");
       if (labelEl) labelEl.textContent = name;
+      const titleEl = panels.get(group.id)?.querySelector(".lexis-settings-page-title");
+      if (titleEl) titleEl.textContent = name;
       panels.get(group.id).querySelector(".lexis-settings-search-group-label").textContent = name;
       options.onGroupsChange?.(names, custom);
       search.refresh();

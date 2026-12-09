@@ -46,6 +46,11 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     for (const [key, button] of buttons) { button.setAttribute("aria-selected", String(key === id)); button.tabIndex = key === id ? 0 : -1; button.parentElement.classList.toggle("is-active", key === id); }
     search?.refresh();
     buttons.get(id)?.parentElement?.scrollIntoView({ block: "nearest" });
+    // 默认展开：切到某页时把该页的分区/分组都展开（搜索态除外）。
+    if (!container.classList.contains("is-searching")) {
+      const panel = panels.get(id);
+      if (panel) for (const details of panel.querySelectorAll<HTMLDetailsElement>("details")) details.open = true;
+    }
     if (changed && persist) options.onTabChange(id);
   };
   const tabFor = (key: string) => settingsTabForSection(key, assignments, groups);
@@ -53,7 +58,7 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
   const addTab = tabs.createEl("button", { cls: "lexis-settings-add-tab", attr: { type: "button", "aria-label": options.t("settings.addTab"), title: options.t("settings.addTab") } });
   options.setIcon(addTab, "plus");
   let lastGroup: string | null = null;
-  const addGroup = ({ id, name, icon, group }: SettingsTabGroup) => {
+  const addGroup = ({ id, name, icon, group, desc }: SettingsTabGroup) => {
     if (group && group !== lastGroup) {
       tabs.insertBefore(tabs.createDiv({ cls: "lexis-settings-nav-group", text: options.t(group) }), addTab);
       lastGroup = group;
@@ -66,6 +71,9 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     button.id = `${prefix}-${id}`;
     const panel = container.createDiv({ cls: "lexis-settings-tabpanel lexis-settings-sections" });
     panel.id = `${button.id}-panel`; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", button.id);
+    const pageHead = panel.createDiv({ cls: "lexis-settings-page-head" });
+    pageHead.createDiv({ cls: "lexis-settings-page-title", text: name });
+    if (desc) pageHead.createDiv({ cls: "lexis-settings-page-desc", text: options.t(desc) });
     panel.createDiv({ cls: "lexis-settings-search-group-label", text: name }).hidden = true;
     button.setAttribute("aria-controls", panel.id); buttons.set(id, button); panels.set(id, panel);
     button.addEventListener("click", () => activate(id));
@@ -122,6 +130,8 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     custom = custom.map((item) => item.id === group.id ? { ...item, name } : item);
     const labelEl = buttons.get(group.id)?.querySelector(".lexis-settings-nav-label");
     if (labelEl) labelEl.textContent = name;
+    const titleEl = panels.get(group.id)?.querySelector(".lexis-settings-page-title");
+    if (titleEl) titleEl.textContent = name;
     panels.get(group.id).querySelector(".lexis-settings-search-group-label").textContent = name;
     options.onGroupsChange?.(names, custom); search.refresh();
   })(); });

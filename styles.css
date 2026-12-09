@@ -2780,3 +2780,36 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
     .lexis-settings-tab-wrapper { width: auto; background: var(--background-secondary); border-radius: var(--radius-s); }
     .lexis-settings-root button.lexis-settings-tab { width: auto; }
 }
+
+/* ===== Settings polish v2: closer to the reference layout ===== */
+.lexis-settings-root > .lexis-settings-navigation-header {
+    background: var(--background-secondary);
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    padding: 10px 10px 8px;
+}
+.lexis-settings-root > .lexis-settings-navigation { padding: 2px 2px 8px; background: transparent; }
+.lexis-settings-page-head { margin: 4px 2px 14px; }
+.lexis-settings-page-title { font-size: 1.35em; font-weight: 700; color: var(--text-normal); line-height: 1.25; }
+.lexis-settings-page-desc { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-top: 4px; line-height: 1.5; }
+.lexis-settings-root .lexis-settings-tabs { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.lexis-settings-root button.lexis-settings-add-tab { display: none !important; }
+.lexis-settings-sections .lexis-six-dots, .lexis-settings-sections .lexis-drag-handle { display: none !important; }
+.lexis-settings-root .lexis-settings-section {
+    margin: 0 0 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 12px;
+    padding: 2px 14px;
+    background: var(--background-primary);
+}
+.lexis-settings-root .lexis-settings-section > summary { min-height: 42px; }
+.lexis-settings-root .lexis-settings-section-body { padding: 0 2px 8px 2px; border-top: 1px solid var(--background-modifier-border); }
+.lexis-settings-root .lexis-settings-group { margin: 8px 0; }
+.lexis-settings-root .lexis-settings-group > .lexis-settings-group-heading {
+    color: var(--text-accent);
+    font-weight: 700;
+    min-height: 34px;
+    border-top: 0;
+}
+.lexis-settings-root .lexis-settings-group-body { padding-left: 0; }
+.lexis-settings-root .lexis-maintenance-status { font-size: var(--font-ui-smaller); color: var(--text-faint); max-width: 260px; }
