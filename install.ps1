@@ -13,6 +13,12 @@ $ErrorActionPreference = "Stop"
 $repo = $PSScriptRoot
 $assets = @("main.js", "manifest.json", "styles.css")
 
+# Read the plugin id from manifest.json so a rename needs no edits here.
+$manifestText = Get-Content -LiteralPath (Join-Path $repo "manifest.json") -Raw
+$idMatch = [regex]::Match($manifestText, '"id"\s*:\s*"([^"]+)"')
+if (-not $idMatch.Success) { throw "manifest.json missing id" }
+$pluginId = $idMatch.Groups[1].Value
+
 if (-not $NoBuild) {
   Push-Location $repo
   try {
@@ -26,12 +32,12 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 foreach ($vaultPath in $Vault) {
   if (-not (Test-Path -LiteralPath $vaultPath)) { throw "Vault not found: $vaultPath" }
-  $pluginDir = Join-Path $vaultPath ".obsidian\plugins\lexis"
+  $pluginDir = Join-Path $vaultPath ".obsidian\plugins\$pluginId"
   if (-not (Test-Path -LiteralPath $pluginDir)) { New-Item -ItemType Directory -Force -Path $pluginDir | Out-Null }
 
   $existing = Join-Path $pluginDir "main.js"
   if (Test-Path -LiteralPath $existing) {
-    $backupDir = Join-Path $vaultPath ".obsidian\plugins\lexis-backup-$stamp"
+    $backupDir = Join-Path $vaultPath ".obsidian\plugins\$pluginId-backup-$stamp"
     New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
     foreach ($name in $assets) {
       $source = Join-Path $pluginDir $name

@@ -1,4 +1,5 @@
 import type { LexisSettings, SelectionPillAction } from "./types";
+import type { ColorComponent } from "obsidian";
 import { SELECTION_PILL_ACTIONS, normalizePillActions } from "./selection-pill-order";
 import { normalizePillScale, positionSelectionPill, type PillOffset } from "./selection-pill-position";
 
@@ -116,6 +117,28 @@ export function addSelectionPillPosition(container: HTMLElement, { Setting, sett
     void persist();
   });
   render();
+}
+
+/** 药丸外观：图标/文字、分隔线、颜色与不透明度。 */
+export function addSelectionPillStyle(container: HTMLElement, { Setting, settings, t, save }: Dependencies): void {
+  const doc = container.ownerDocument;
+  const accent = (() => {
+    try { return doc.defaultView?.getComputedStyle(doc.body).getPropertyValue("--interactive-accent").trim() || "#7c5cff"; }
+    catch { return "#7c5cff"; }
+  })();
+  let picker: ColorComponent | null = null;
+  new Setting(container).setName(t("settings.pillIconOnly")).setDesc(t("settings.pillIconOnlyDesc"))
+    .addToggle((toggle) => toggle.setValue(settings.selectionPillIconOnly !== false)
+      .onChange(async (value) => { settings.selectionPillIconOnly = value; await save(); }));
+  new Setting(container).setName(t("settings.pillDividers")).setDesc(t("settings.pillDividersDesc"))
+    .addToggle((toggle) => toggle.setValue(settings.selectionPillDividers !== false)
+      .onChange(async (value) => { settings.selectionPillDividers = value; await save(); }));
+  new Setting(container).setName(t("settings.pillColor")).setDesc(t("settings.pillColorDesc"))
+    .addColorPicker((cp) => { picker = cp; cp.setValue(settings.selectionPillColor || accent).onChange(async (value) => { settings.selectionPillColor = value; await save(); }); })
+    .addExtraButton((button) => button.setIcon("reset").setTooltip(t("settings.pillColorReset")).onClick(async () => { settings.selectionPillColor = ""; picker?.setValue(accent); await save(); }));
+  new Setting(container).setName(t("settings.pillOpacity")).setDesc(t("settings.pillOpacityDesc"))
+    .addSlider((slider) => slider.setLimits(40, 100, 5).setValue(Math.round((Number(settings.selectionPillOpacity) || 1) * 100))
+      .onChange(async (value) => { settings.selectionPillOpacity = value / 100; await save(); }));
 }
 
 /** 药丸按钮：勾选决定显示哪些，上下箭头决定顺序。 */

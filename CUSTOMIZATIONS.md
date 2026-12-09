@@ -209,6 +209,142 @@ node scripts/perf.mjs "F:\workspace 2026\perf OB\OB 3D"
 在 Obsidian 里用「打开其他库 → 打开文件夹作为库」打开它，会把 `Lexis-data/diagnostics.json` 写出来，
 包含索引耗时、视图刷新耗时与每篇匹配数。
 
+### 19. 悬浮卡「预览大纲」
+
+悬浮卡顶部栏（`.lexis-popover-head`）固定标题与工具按钮，「目录」与其它操作按钮在向下翻阅正文时始终置顶；
+下方舞台（`.lexis-popover-stage`）在宽屏桌面卡片左侧常驻大纲细栏（124px），列出词条正文里的 H2–H3（可在设置里改到 H4），
+点节点在卡片滚动区 `.lexis-popover-scroll` 里平滑滚过去并短暂高亮，滚动正文时同步高亮当前小节。
+
+- **只在卡片正文里取标题**：`renderNoteInto()` 现在把正文包进 `.lexis-note-body`；
+  「相关词条」「出现位置」在它外面，不会变成节点。标题从渲染后的 DOM 读，`compactSections()`
+  删掉的空小节不会留下点了没反应的节点。
+- **窄屏退化**：桌面端默认卡宽 560px，开箱即能容纳 124px 细栏；卡片被拖窄到 520px 以下时，细栏换成顶栏右侧「目录」按钮 + 磨砂浮层列表；
+  移动端不设固定宽度、卡片贴合屏幕宽度（自动夹到视口内），始终用「目录」按钮，不显示左侧细栏。
+  拖拽改变卡片宽度跨过 520px 时会自动互换（`ResizeObserver`，随卡片 `Component` 卸载清理）。进入行内编辑时自动收起大纲，保存后重建。
+- **跳转与层级**：按实际最浅层级归一化缩进与字重（H2 粗体主节点、H3/H4 缩进加左侧细线），无卡片边框；
+  用标题相对 `.lexis-popover-scroll` 的偏移算 `scrollTop`，没有用 `scrollIntoView`，重名标题按 DOM 下标定位。
+- **行内标记**：标题行尾写 `{outline}` 或 `{outline: 老康}`（自动保留行尾的 Obsidian `^block-id`）。默认显示全部标题；
+  一旦这篇笔记里有任一候选标题带标记，就只显示带标记的节点（`collectOutline()` 一处控制）。显示名只影响大纲，正文标题仍是原标题。
+- **剥标记**：`highlightElement()` 的后处理器与 `renderNoteInto()` 兜底按整条标题末尾反向剥 `{outline...}` 再高亮，
+  阅读视图和卡片都看不到标记（兼容含行内格式的多节点标题）；剥之前把「是否标记 / 显示名」记在 `heading.dataset.lexisOutline` 上。
+- **标记命令**：「切换此标题的预览可见性（大纲标记）」。光标在标题行（`/^#{1,6}\s/`）时才可用，
+  桌面注册进编辑器右键菜单，手机可用命令面板。命令不带显示名；要改名字直接编辑行尾即可。
+- **设置**：「悬浮与划词」里的「悬浮卡显示预览大纲」（默认开）与「大纲层级」（H2 / H2–H3 / H2–H4，默认 H2–H3）。
+
+文件：`src/outline-model.ts`（纯函数 + 10 项单测 `tests/outline-model.test.mjs`）、
+`src/popover-outline.ts`、`src/outline-command.ts`、`src/popover-editor.ts`、`src/reader-content.ts`、`src/reader-ui.ts`、
+`src/highlight-engine.ts`、`src/highlight-profile-runtime.ts`、`src/custom-commands.ts`、
+`src/settings-reader-section.ts`、`src/types.ts`、`src/default-settings.ts`、`styles.css`。
+
+注意：`src/main.ts` 已到 500 行上限，本次没有改它——新命令由 `custom-commands.ts` 注册，
+右键菜单也在 `customCommands()` 里顺手挂上。
+
+### 20. 面板空白修复（`t` 丢失 `this`）
+
+**症状**：高亮面板打开后只有标题和一片空白，`modal` 高度停在 100px。
+
+**根因**：宿主的 `t` 是原型方法 `t(key, vars) { return this.i18n ? this.i18n.t(key, vars) : key; }`。
+只要把它当值取出（`const t = this.host.t` 或 `t: host.t`），调用时 `this` 就不再是插件实例，
+第一次 `t("panel.modes")` 就抛 `TypeError: Cannot read properties of undefined (reading 'i18n')`，
+`render()` 在首行中断，只剩 `modal-title` 和空的 `.lexis-panel`。
+
+**同一 bug 波及三个弹窗**，不止高亮面板：
+
+| 位置 | 表现 |
+| --- | --- |
+| `src/highlight-panel.ts` `render()` | 高亮面板空白 |
+| `src/quick-search.ts` `onOpen()` / `renderList()` | 快速搜索空白 |
+| `src/duplicate-modal.ts` `onOpen()` | 同名词条空白 |
+| `src/highlight-profile-runtime.ts` `t: host.t` ×2 | 上两个弹窗的 host 也丢绑定 |
+
+**修复**：一律改成箭头包装 `(key, vars) => host.t(key, vars)`，保留调用时的 `this`。
+`t: host.t` 这类"作为值传进对象字面量"的写法同样会丢绑定，因为调用点变成那个字面量对象。
+
+**排查经验**：这类问题在 jsdom/无头浏览器里复现不出来——测试 fixture 的 `t` 是无状态闭包。
+只有真实 Obsidian 的插件实例才会暴露。复现办法见 `docs/handoff-panel-fix.md`。
+
+### 21. 大纲短文误判最后一段
+
+`src/popover-outline.ts` 的 `syncActiveFromScroll()` 原来只看"是否到底"。
+正文短到不需要滚动时，`scrollTop(0) + clientHeight === scrollHeight` 恒成立，
+于是「例句」这类最后一项总是被标成当前小节。现在先判断 `scrollHeight > clientHeight + 4`
+（真的能滚动），再判到底，短文停在第一段。
+
+### 22. 划词药丸的图标化与外观自定义
+
+针对「打开」入口文字过长、希望对按钮和外观有更多控制，做了三件事：
+
+- **「打开/已收录」按钮图标化**：`reader-interactions.ts` 的 `addB` 默认只显示 📖 图标
+  （设置里「按钮只显示图标」可关闭，关闭后恢复「📖 已有，打开」文字）。图标态下用 `title`/`aria-label`
+  保留「打开/预览」提示，hover 可读。
+- **按钮显隐与顺序**：本就支持（设置 →「划词药丸」→ 各按钮开关 + 上下箭头），本次把这一组放进
+  独立的「划词药丸」小标题下，更好找；关掉「设为别名（🔗）」即从工具栏消失。
+- **外观自定义**（`settings.selectionPill*`）：
+  - `selectionPillIconOnly`（默认 true）：按钮只显示图标；
+  - `selectionPillDividers`（默认 true）：按钮间分隔线开关；
+  - `selectionPillColor`（默认空 = 跟随主题强调色）：自定义药丸底色，按亮度自动选黑/白前景（`pillTextColor()`）；
+  - `selectionPillOpacity`（0.4–1，默认 1）：背景不透明度，只影响底色不影响文字。
+
+文件：`src/settings-selection-pill.ts`（新增 `addSelectionPillStyle`）、`src/reader-interactions.ts`、
+`src/selection-pill-position.ts`（`pillTextColor`）、`src/types.ts`、`src/default-settings.ts`、`src/custom-i18n.ts`、`styles.css`。
+
+### 23. 概念义项（第 1 期：解析 + 阅读视图）
+
+一个「概念」（如「概念 A」）可以挂多个「义项」（如「概念A·尼采」「概念A·海德格尔」），
+义项各自独立成篇、标题自带语境，**永不同名**。词「概念 A」仍 1:1 映射到概念笔记，
+所以高亮/复习/统计逻辑完全不变；只是在概念笔记正文里多一张「义项导航」。
+
+**写法**（放正文、不塞 frontmatter，符合本分支习惯）——在概念笔记里放：
+
+````
+```lexis
+senses
+[[概念A·尼采]] 尼采
+[[概念A·海德格尔]] — 海德格尔
+[[概念A·柏拉图|柏拉图（理念论）]]
+```
+````
+
+- 每行取第一个 `[[链接]]`；短名优先级：`|显示名` > 行尾文字 > 链接目标；
+- 目标按首次出现去重，忽略空行与无链接行；
+- 短名若形如「<概念标题>·xxx」会自动去前缀只留 `xxx`。
+
+**本次实现（第 1 期）**：
+- `src/concept-senses.ts`：纯函数 `isSensesSource / parseSensesBlock / senseLabel`（带单测 `tests/concept-senses.test.mjs`）；
+- `src/concept-senses-view.ts`：`renderConceptSenses()` 把义项渲染成一列可点卡片（短名 + 首段摘要 + 「阅读 →」），
+  点卡片在新标签打开该义项；链接失效显示「找不到」；
+- `src/reader-ui.ts` 的 `renderLexisBlock` 新增 `senses` / `义项` 分支；
+- `styles.css` 加 `.lexis-senses*` 卡片样式；`src/custom-i18n.ts` 加 `senses.*` 文案（中英成对）。
+
+**第 2 期（已完成）——悬浮卡里的「概览 / 义项」标签页**：
+- `src/concept-popover-tabs.ts`：`attachConceptTabs()` 在浮层顶部挂一行标签（概览 + 各义项短名），
+  点标签在**同一浮层内**把正文换成对应义项（复用 `renderNoteInto` 重渲染 + 重挂大纲），
+  点「概览」返回；切到义项时收起「相关词条 / 出处 / 已掌握」等概念专属区块。
+- `src/reader-ui.ts` 的 `showPopover`：渲染前先 `extractSenses(await cachedRead(file))`（剥离代码块**之前**），
+  有义项才建标签行；**无义项的概念卡完全走原路径**。带义项的概念卡暂不挂"行内编辑"（避免切换时编辑错文件）。
+- `src/concept-senses.ts` 新增 `extractSenses()`（从整篇 markdown 取 senses 块），带单测。
+- `styles.css` 加 `.lexis-concept-tabs / .lexis-concept-tab` 样式；`src/custom-i18n.ts` 加 `senses.overview`。
+
+已知取舍：带义项的概念卡在悬浮层里不做行内编辑；概念概览里的义项既能在阅读视图看卡片，也能在悬浮层用标签切换。
+
+**P1（已完成）——新建义项命令 + 反向链接**
+- 命令「为当前概念新建义项…」(`src/concept-sense-command.ts`)：对当前 Markdown 笔记弹输入框填义项标签 →
+  在**同目录**建《概念A·标签》骨架 → 自动把 `[[概念A·标签]] 标签` 追加进概念正文的 senses 块（没有块就新建）。
+  纯函数 `appendSenseToBlock()`（在 `concept-senses.ts`，带单测）负责"追加/新建块/查重"。
+- 反向链接 (`src/concept-backlink.ts`)：阅读视图里，义项笔记顶部出现「属于概念：概念A」胶囊，可点回概念。
+  反查靠"义项标题分隔符前缀 = 概念标题" + 读概念正文用 `extractSenses` 核对（**不能**用 `resolvedLinks`，
+  因为 senses 块里的链接在代码块内、Obsidian 不统计）。
+- 在 `custom-commands.ts` 里注册（`main.ts` 已到 500 行上限，故命令与 post-processor 都从这里挂）。
+
+### 24. 插件身份改名（与原版区分）
+
+`manifest.json` 的 `id` 改为 `lexis-custom`、`name` 改为「Lexis 定制版」，用于和上游原版 Lexis 明确区分（原版同为 `id: lexis`）。
+- `install.ps1` 改为**从 manifest 读取 id** 作为插件目录名（`plugins/<id>`）与备份前缀，改名后无需再手改脚本（脚本保持 ASCII-only）。
+- OB3D 副本（`F:\workspace 2026\perf OB\OB 3D`）已迁移：插件目录 `plugins/lexis` → `plugins/lexis-custom`（`data.json` 设置随目录保留），
+  `community-plugins.json` 启用项改为 `lexis-custom`，学习数据 `Lexis-data` 不变。
+- 其它库（真实库 `F:\Obsidian blender\OB 3D`、测试库等）仍为旧 `id: lexis`；要一并切换需各自做同样的目录改名与启用项迁移。
+- 注意：`dataFolder` 仍用共享的 `Lexis-data`；只有在**同一个库同时安装原版和定制版**时，才需要把它改成独立的 dataFolder。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

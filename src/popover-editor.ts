@@ -15,6 +15,7 @@ interface PopoverEditorOptions {
   component: Component;
   mode(): "inline" | "window";
   t: Translate;
+  onEditStart?: () => void;
   render: () => Promise<void>;
 }
 
@@ -47,6 +48,7 @@ export function attachPopoverEditor(options: PopoverEditorOptions): void {
       const parts = splitEditableNote(await load);
       if (!popover.isConnected) { editors.delete(popover); delete popover.dataset.lexisEditing; return; }
       const session = new NoteEditSession(parts.body, (transform) => app.vault.process(file, transform));
+      options.onEditStart?.();
       content.empty();
       const textarea = content.createEl("textarea", { cls: "lexis-popover-editor", attr: { "aria-label": t("popover.editEntry") } });
       textarea.value = parts.body;

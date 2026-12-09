@@ -62,7 +62,8 @@ export class LexisQuickSearch extends Modal {
     this.setTitle(this.host.t("quickSearch.title"));
     this.modalEl.addClass("lexis-quick-search-modal");
     this.rows = buildRows(this.host);
-    const t = this.host.t;
+    // 宿主 t 读 this.i18n，直接取引用会丢 this；这里包一层保持绑定。
+    const t = (key: string, vars?: Record<string, string | number | boolean | null | undefined>): string => this.host.t(key, vars);
     const content = this.contentEl;
     content.empty();
     content.addClass("lexis-quick-search-content");
@@ -125,7 +126,7 @@ export class LexisQuickSearch extends Modal {
   }
 
   private renderList(): void {
-    const t = this.host.t;
+    const t = (key: string, vars?: Record<string, string | number | boolean | null | undefined>): string => this.host.t(key, vars);
     const list = this.listEl;
     list.empty();
     if (!this.rows.length) {

@@ -6,7 +6,7 @@ import { openAliasCombobox, type AliasComboboxController } from "./alias-combobo
 import { collectAliasTargets } from "./alias-search";
 import type { LexisEntry, LexisSettings } from "./types";
 import { pdfHighlightAt } from "./pdf-highlight-targets";
-import { normalizePillScale, positionSelectionPill } from "./selection-pill-position";
+import { normalizePillScale, positionSelectionPill, pillTextColor } from "./selection-pill-position";
 import { normalizePillActions } from "./selection-pill-order";
 import { canvasHighlightAt } from "./canvas-highlight-target";
 import type { ExcalidrawHighlights } from "./excalidraw-highlights";
@@ -306,6 +306,14 @@ function createReaderInteractions(): PropertyDescriptorMap {
     const selectedPage = Number(host.closest("[data-page-number]")?.getAttribute("data-page-number")) || 0;
     const pill = overlayDoc.body.createDiv({ cls: "lexis-sel-pill" });
     pill.style.setProperty("--lexis-pill-scale", String(normalizePillScale(this.settings.selectionPillScale)));
+    const pillColor = String(this.settings.selectionPillColor || "").trim();
+    if (pillColor) {
+      pill.style.setProperty("--lexis-pill-bg", pillColor);
+      pill.style.setProperty("--lexis-pill-fg", pillTextColor(pillColor));
+    }
+    const pillOpacity = Math.min(1, Math.max(0.4, Number(this.settings.selectionPillOpacity) || 1));
+    pill.style.setProperty("--lexis-pill-alpha", `${Math.round(pillOpacity * 100)}%`);
+    if (this.settings.selectionPillDividers === false) pill.addClass("no-dividers");
     // 阻止 mousedown 收起选区/夺焦(事件冒泡到 pill 即可覆盖子按钮)
     pill.addEventListener("mousedown", (ev) => ev.preventDefault());
     const dicts = this.dictFolders();
@@ -328,8 +336,13 @@ function createReaderInteractions(): PropertyDescriptorMap {
     }
 
     // 加入词库；已经收录时沿用上游行为：手动模式下预览，自动模式下打开笔记。
-    const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: known ? `📖 ${this.t(manual ? "selection.lookupExisting" : "selection.openExisting")}` : "＋" });
+    // 图标化：默认只显示图标（设置里可关闭），避免「已有，打开」这类长文字把药丸撑宽。
+    const openLabel = this.t(manual ? "selection.lookupExisting" : "selection.openExisting");
+    const showOpenText = known && this.settings.selectionPillIconOnly === false;
+    const addB = pill.createSpan({ cls: "lexis-sel-pill-btn", text: known ? (showOpenText ? `📖 ${openLabel}` : "📖") : "＋" });
     if (known) {
+      addB.setAttribute("title", openLabel);
+      addB.setAttribute("aria-label", openLabel);
       addB.addEventListener("click", (ev) => {
         ev.preventDefault(); ev.stopPropagation();
         if (manual) this.showManualLookup(this.resolveIndexKey(text), rect, overlayDoc, { file: selectedSourceFile, sentence: selectedSentence, page: selectedPage || undefined });

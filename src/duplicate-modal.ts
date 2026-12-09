@@ -23,7 +23,8 @@ export class LexisDuplicateModal extends Modal {
   onOpen(): void {
     this.setTitle(this.host.t("duplicates.title"));
     this.modalEl.addClass("lexis-duplicate-modal");
-    const t = this.host.t;
+    // 宿主 t 读 this.i18n，直接取引用会丢 this；这里包一层保持绑定。
+    const t = (key: string, vars?: TranslationVars): string => this.host.t(key, vars);
     const content = this.contentEl;
     content.empty();
     content.addClass("lexis-duplicate-content");

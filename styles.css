@@ -678,15 +678,17 @@ button.lexis-missing-entry-color {
 .lexis-popover {
     position: absolute;
     z-index: var(--layer-popover, 50);
+    display: flex;
+    flex-direction: column;
     box-sizing: border-box;
     width: min(var(--lexis-popover-width, 460px), calc(100vw - 20px));
     max-width: calc(100vw - 20px);
     max-height: min(var(--lexis-popover-height, 420px), calc(100vh - 20px));
     overflow: hidden;
     border: 1px solid var(--background-modifier-border);
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--background-primary);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
     font-size: var(--lexis-popover-font-size, 14px);
     line-height: 1.5;
 }
@@ -696,14 +698,33 @@ button.lexis-missing-entry-color {
     pointer-events: none;
     opacity: 0;
 }
+.lexis-popover-head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px 8px 14px;
+    border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+    background: color-mix(in srgb, var(--background-primary) 94%, transparent);
+}
+.lexis-popover-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: stretch;
+    overflow: hidden;
+}
 .lexis-popover-scroll {
     position: relative;
     box-sizing: border-box;
-    width: 100%;
-    max-height: inherit;
-    overflow: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 10px 14px 20px;
+    padding: 10px 14px 18px;
 }
 .lexis-popover-preview {
     position: relative;
@@ -723,17 +744,18 @@ button.lexis-missing-entry-color {
     cursor: nwse-resize;
     opacity: 0.45;
     touch-action: none;
-    z-index: 2;
+    z-index: 7;
 }
 .lexis-popover-resize-handle:hover { opacity: 0.85; }
 @media (pointer: coarse) {
     .lexis-popover-resize-handle { display: none; }
 }
 .lexis-popover-title {
+    flex: 1 1 auto;
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0 0 6px;
+    margin: 0;
     font-weight: 600;
     cursor: pointer;
     color: var(--text-accent);
@@ -774,14 +796,13 @@ button.lexis-missing-entry-color {
     margin: 0 0 7px;
 }
 .lexis-popover-meta:empty { display: none; }
-.lexis-popover.has-corner-actions .lexis-popover-title { padding-right: 96px; }
 .lexis-popover-corner {
-    position: absolute;
-    top: 9px;
-    right: 11px;
+    position: static;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     gap: 4px;
+    padding-top: 1px;
 }
 .lexis-popover-corner:empty { display: none; }
 .lexis-popover-corner .lexis-popover-action {
@@ -1944,8 +1965,8 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
     align-items: stretch;
     border-radius: 999px;
     overflow: hidden;
-    background: var(--interactive-accent);
-    color: var(--text-on-accent);
+    background: color-mix(in srgb, var(--lexis-pill-bg, var(--interactive-accent)) var(--lexis-pill-alpha, 100%), transparent);
+    color: var(--lexis-pill-fg, var(--text-on-accent));
     font-size: calc(12px * var(--lexis-pill-scale, 1));
     font-weight: 600;
     line-height: 1.4;
@@ -1966,10 +1987,13 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
     text-overflow: ellipsis;
 }
 .lexis-sel-pill-btn + .lexis-sel-pill-btn {
-    border-left: 1px solid color-mix(in srgb, var(--text-on-accent) 35%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--lexis-pill-fg, var(--text-on-accent)) 35%, transparent);
+}
+.lexis-sel-pill.no-dividers .lexis-sel-pill-btn + .lexis-sel-pill-btn {
+    border-left: 0;
 }
 .lexis-sel-pill-btn:hover {
-    background: color-mix(in srgb, var(--text-on-accent) 18%, transparent);
+    background: color-mix(in srgb, var(--lexis-pill-fg, var(--text-on-accent)) 18%, transparent);
 }
 .lexis-alias-search {
     position: fixed;
@@ -2439,3 +2463,225 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
 .lexis-duplicate-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px; border-radius: 5px; cursor: pointer; }
 .lexis-duplicate-row:hover { background: var(--background-modifier-hover); }
 .lexis-duplicate-path { color: var(--text-muted); font-size: var(--font-ui-smaller); word-break: break-all; }
+
+/* 悬浮卡预览大纲（Apple 极简层级风格） */
+.lexis-note-body > :first-child { margin-top: 0; }
+.lexis-popover-outline {
+    flex: 0 0 124px;
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 10px 6px 16px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-right: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+    background: color-mix(in srgb, var(--background-secondary) 44%, transparent);
+}
+.lexis-popover-outline-caption {
+    padding: 0 9px 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
+    user-select: none;
+}
+.lexis-popover-outline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.lexis-popover button.lexis-popover-outline-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: auto;
+    min-height: 26px;
+    margin: 0;
+    padding: 4px 9px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    appearance: none;
+    -webkit-appearance: none;
+    color: var(--text-normal);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.005em;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+.lexis-popover-outline-text {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lexis-popover button.lexis-popover-outline-item[data-depth="1"] {
+    padding-left: 22px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+.lexis-popover button.lexis-popover-outline-item[data-depth="2"] {
+    padding-left: 33px;
+    font-size: 11.5px;
+    font-weight: 400;
+    color: var(--text-faint);
+}
+.lexis-popover button.lexis-popover-outline-item[data-depth="1"]::before,
+.lexis-popover button.lexis-popover-outline-item[data-depth="2"]::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    width: 1.5px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--text-faint) 40%, transparent);
+    transition: background-color 120ms ease;
+}
+.lexis-popover button.lexis-popover-outline-item[data-depth="1"]::before { left: 12px; }
+.lexis-popover button.lexis-popover-outline-item[data-depth="2"]::before { left: 23px; }
+.lexis-popover button.lexis-popover-outline-item:hover {
+    background: color-mix(in srgb, var(--text-normal) 6.5%, transparent);
+    color: var(--text-normal);
+    box-shadow: none;
+}
+.lexis-popover button.lexis-popover-outline-item.is-active {
+    background: color-mix(in srgb, var(--text-accent) 13%, transparent);
+    color: var(--text-accent);
+    font-weight: 600;
+}
+.lexis-popover button.lexis-popover-outline-item.is-active::before {
+    background: color-mix(in srgb, var(--text-accent) 70%, transparent);
+}
+.lexis-popover-outline-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+.lexis-popover.is-outline-open .lexis-popover-outline-toggle {
+    background: color-mix(in srgb, var(--text-accent) 28%, transparent);
+}
+.lexis-popover-outline-toggle .lexis-popover-outline-icon { display: inline-flex; }
+.lexis-popover-outline-toggle svg { width: 13px; height: 13px; }
+.lexis-popover-outline-panel {
+    position: absolute;
+    top: 6px;
+    right: 10px;
+    z-index: 6;
+    display: none;
+    box-sizing: border-box;
+    width: min(232px, calc(100% - 20px));
+    max-height: min(300px, calc(100% - 14px));
+    padding: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border: 1px solid color-mix(in srgb, var(--background-modifier-border) 72%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--background-primary) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.lexis-popover.is-outline-open .lexis-popover-outline-panel { display: block; }
+.lexis-popover-body :is(h1, h2, h3, h4, h5, h6).is-outline-flash {
+    border-radius: 4px;
+    animation: lexis-outline-flash 1.1s ease-out;
+}
+@keyframes lexis-outline-flash {
+    0%, 55% { background-color: color-mix(in srgb, var(--text-accent) 18%, transparent); }
+    100% { background-color: transparent; }
+}
+
+/* 概念义项（阅读视图） */
+.lexis-senses { margin: 14px 0 6px; }
+.lexis-senses-list { display: flex; flex-direction: column; gap: 8px; }
+.lexis-sense-card {
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+.lexis-sense-card:hover,
+.lexis-sense-card:focus-visible {
+    background: var(--background-modifier-hover);
+    border-color: var(--interactive-accent);
+    outline: none;
+}
+.lexis-sense-card.is-missing {
+    cursor: default;
+    color: var(--text-faint);
+    border-style: dashed;
+}
+.lexis-sense-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.lexis-sense-label { font-weight: 600; color: var(--text-normal); }
+.lexis-sense-read { flex: 0 0 auto; color: var(--text-accent); font-size: var(--font-ui-smaller); }
+.lexis-sense-gist { margin-top: 3px; color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.5; }
+.lexis-sense-gist:empty { display: none; }
+.lexis-hide { display: none !important; }
+
+/* 概念义项：悬浮卡顶部「概览 / 义项」标签 */
+.lexis-concept-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+    background: color-mix(in srgb, var(--background-secondary) 30%, transparent);
+}
+.lexis-concept-tabs::-webkit-scrollbar { display: none; }
+.lexis-popover button.lexis-concept-tab {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 2px 10px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.lexis-popover button.lexis-concept-tab:hover {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+}
+.lexis-popover button.lexis-concept-tab.is-active {
+    border-color: transparent;
+    background: var(--interactive-accent);
+    color: var(--text-on-accent);
+}
+
+/* 义项 → 概念的反向链接条（阅读视图） */
+.lexis-sense-backlink {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    padding: 3px 10px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background-secondary) 40%, transparent);
+    font-size: var(--font-ui-smaller);
+    color: var(--text-muted);
+}
+.lexis-sense-backlink-target { color: var(--text-accent); cursor: pointer; font-weight: 600; }
+.lexis-sense-backlink-target:hover { text-decoration: underline; }
+.lexis-concept-sense-form { display: flex; flex-direction: column; gap: 10px; }
+.lexis-concept-sense-form input { width: 100%; }

@@ -35,9 +35,23 @@ function migrateLegacySettings(current: StoredSettings, legacy: StoredSettings |
 }
 
 function migrateEntryColors(settings: StoredSettings): LegacyMigrationResult {
-  if (Array.isArray(settings.entryColors) || !Array.isArray(settings.colorRoles)) return { settings, migrated: false };
-  const { colorRoles, ...current } = settings;
-  return { settings: { ...current, entryColors: colorRoles }, migrated: true };
+  let next = settings;
+  let migrated = false;
+  if (Array.isArray(settings.colorRoles) && !Array.isArray(settings.entryColors)) {
+    const { colorRoles, ...current } = settings;
+    next = { ...current, entryColors: colorRoles };
+    migrated = true;
+  }
+  return { settings: migratePopoverWidth(next), migrated };
+}
+
+// 旧默认卡宽 460 在桌面装不下大纲细栏：对“从未迁移过、且仍是旧默认值”的库一次性提到 560。
+// 标记键 popoverWidthMigrated 不在 DEFAULT_SETTINGS 里，旧库没有它即可判定未迁移；已迁移的库不再覆盖用户手动拖拽的宽度。
+function migratePopoverWidth(settings: StoredSettings): StoredSettings {
+  if ((settings as { popoverWidthMigrated?: boolean }).popoverWidthMigrated === true) return settings;
+  if (settings.popoverWidth === 460) settings.popoverWidth = 560;
+  (settings as StoredSettings & { popoverWidthMigrated?: boolean }).popoverWidthMigrated = true;
+  return settings;
 }
 
 export { migrateEntryColors, migrateLegacySettings, pluginFolderName };

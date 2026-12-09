@@ -31,3 +31,12 @@ export function positionBrowserSelectionPill(rect: SelectionRect, pill: Size, vi
     ? rect.top - pill.height - 12 : rect.bottom;
   return positionSelectionPill({ left, bottom }, pill, viewport, offset);
 }
+
+/** 自定义药丸底色时，按亮度选黑/白前景，保证文字对比度；非法色值退回主题前景。 */
+export function pillTextColor(background: string): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(background.trim());
+  if (!match) return "var(--text-on-accent)";
+  const value = parseInt(match[1], 16);
+  const luminance = (0.299 * ((value >> 16) & 255) + 0.587 * ((value >> 8) & 255) + 0.114 * (value & 255)) / 255;
+  return luminance > 0.6 ? "#1a1a1a" : "#ffffff";
+}

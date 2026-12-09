@@ -18,6 +18,7 @@ function createReaderContent({ boundedSource, Component, renderLexisMarkdown }: 
     declare settings: LexisSettings;
     declare t: (key: string, vars?: TranslationVars) => string;
     declare isInlineSourceFile: (file: ObsidianTFile | null | undefined) => boolean;
+    declare stripOutlineMarkersIn: (el: HTMLElement) => void;
 
     boldMatchesInPlace(el: HTMLElement, word: string): void {
       const re = new RegExp(boundedSource(word), "ig");
@@ -75,8 +76,12 @@ function createReaderContent({ boundedSource, Component, renderLexisMarkdown }: 
       }, this.isInlineSourceFile(file) ? { inlineEntryDelimiter: this.settings.inlineEntryDelimiter } : {});
       const markdown = this.compactSections(stripped.trim()) || `*(${this.t("common.empty")})*`;
       el.empty();
-      await renderLexisMarkdown(this.app, markdown, el, file.path, comp);
-      const headings = el.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
+      // 大纲只认词条正文：把正文包进独立容器，卡片后面追加的「相关词条」「出现位置」不进大纲。
+      const noteBody = el.createDiv({ cls: "lexis-note-body" });
+      await renderLexisMarkdown(this.app, markdown, noteBody, file.path, comp);
+      // 兜底再剥一次大纲标记：不依赖后处理器在卡片渲染里一定先跑。
+      this.stripOutlineMarkersIn(noteBody);
+      const headings = noteBody.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
       const emptyHeadings: HTMLElement[] = [];
       for (const heading of headings) {
         const level = Number(heading.tagName.slice(1)) || 6;

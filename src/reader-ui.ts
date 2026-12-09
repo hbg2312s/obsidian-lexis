@@ -13,6 +13,10 @@ import { createReaderHomeBlocks } from "./reader-home-blocks";
 import { renderReaderPopoverControls } from "./reader-popover-controls";
 import { entryColorLabel } from "./entry-colors";
 import { mountCurveView } from "./curve-view";
+import { clearPopoverOutline, mountPopoverOutline } from "./popover-outline";
+import { renderConceptSenses } from "./concept-senses-view";
+import { extractSenses } from "./concept-senses";
+import { attachConceptTabs } from "./concept-popover-tabs";
 
 type CurveCard = { s?: number | null; due?: string | null; last?: string | null; history?: ReviewHistoryEvent[] };
 type BridgeResult = { ok: boolean; error?: string; tags?: string[] };
@@ -108,6 +112,7 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     const typeArg = parts.slice(1).join(" ");
     const countBefore = el.children.length;
     if (m === "derived" || m === "派生") { await this.renderDerivedWords(el, file); if (el.children.length === countBefore) el.remove(); return; }
+    if (m === "senses" || m === "义项") { await renderConceptSenses({ app: this.app, el, sourcePath: ctx.sourcePath, source: src, conceptTitle: file.basename, t: this.t.bind(this) }); if (!el.childElementCount) el.remove(); return; }
     const showCurve = m === "" || m === "curve" || m === "all";
     const showRelated = m === "" || m === "refs" || m === "ref" || m === "rel" || m === "related" || m === "all";
     const showOcc = (m === "" || m === "refs" || m === "ref" || m === "occ" || m === "all") && this.settings.showOccurrences;
@@ -262,14 +267,20 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     if (this._popover && this._popover.dataset.lexisKey === key) { this.readerHover.keepOpen(); return; }
     if (this._popover?.dataset.lexisEditing === "1") return;
     if (!entry.inline) { this.recordEncounter(entry.file, "hover"); void this.hoverFeedback(entry.file); }
+    // 概念义项：在渲染剥离代码块之前，先从原文解析 senses，供顶部「概览 / 义项」标签使用。
+    let conceptSenses: ReturnType<typeof extractSenses> = [];
+    if (!entry.inline) {
+      try { conceptSenses = extractSenses(await this.app.vault.cachedRead(entry.file)); } catch { conceptSenses = []; }
+    }
     this.removePopover();
     const pop = overlayDocumentFor(spanEl).body.createDiv({ cls: "lexis-popover" });
     pop.dataset.lexisKey = key;
     this.applyPopoverAppearance(pop);
-    const scroll = pop.createDiv({ cls: "lexis-popover-scroll" });
-    const title = scroll.createDiv({ cls: "lexis-popover-title" });
+    // 标题与工具栏固定在卡片顶部，向下滚动正文时「目录」等操作按钮始终置顶可见。
+    const head = pop.createDiv({ cls: "lexis-popover-head" });
+    const title = head.createDiv({ cls: "lexis-popover-title" });
     const heading = this.cardHeading(entry);
-    title.createSpan({ cls: "lexis-popover-title-main", text: heading.title });
+    const titleMain = title.createSpan({ cls: "lexis-popover-title-main", text: heading.title });
     if (heading.subtitle) title.createSpan({ cls: "lexis-popover-alias", text: heading.subtitle });
     if (entry.colorToken) {
       const label = entryColorLabel(entry.colorToken);
@@ -278,12 +289,16 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       color.style.setProperty("--lexis-entry-color", this.colorForEntry(entry));
     }
     title.addEventListener("click", () => { if (entry.inline) void this.openInlineEntry(entry, false); else this.openAndClose(entry.file); });
-    const corner = scroll.createDiv({ cls: "lexis-popover-corner" });
+    const corner = head.createDiv({ cls: "lexis-popover-corner" });
+    const tabsEl = !entry.inline && conceptSenses.length ? pop.createDiv({ cls: "lexis-concept-tabs" }) : null;
+    const stage = pop.createDiv({ cls: "lexis-popover-stage" });
+    const scroll = stage.createDiv({ cls: "lexis-popover-scroll" });
     const meta = scroll.createDiv({ cls: "lexis-popover-meta" });
+    let masteredBtn: HTMLElement | null = null;
     if (!entry.inline) {
       pop.addClass("has-corner-actions");
       // 「已掌握」复用归档语义：隐去高亮、暂停复习，需要时从主页「归档」分区恢复。
-      const masteredBtn = corner.createEl("button", { cls: "lexis-popover-action", attr: { type: "button" } });
+      masteredBtn = corner.createEl("button", { cls: "lexis-popover-action", attr: { type: "button" } });
       obsidian.setIcon(masteredBtn, entry.archived ? "archive-restore" : "check-check");
       masteredBtn.setAttribute("title", this.t(entry.archived ? "popover.masteredRestore" : "popover.mastered"));
       masteredBtn.addEventListener("click", (ev) => {
@@ -316,20 +331,40 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
       if (entry.inline) await this.renderInlineEntryInto(contentEl, entry, comp);
       else await this.renderNoteInto(contentEl, entry.file, comp);
       if (this._popover !== pop) return;
-      if (!entry.inline) attachPopoverEditor({
+      // 渲染 → 去空标题 → 高亮都已完成，最后挂大纲；行内编辑保存后也从这里重建。
+      const renderOutline = (): void => {
+        if (entry.inline || this.settings.popoverOutline === false) return;
+        mountPopoverOutline({
+          popover: pop,
+          stage,
+          scroll,
+          content: contentEl,
+          corner,
+          component: comp,
+          t: (key, vars) => this.t(key, vars),
+          depth: Number(this.settings.outlineDepth) || 3,
+          width: Number(this.settings.popoverWidth) || 560,
+          isMobile: obsidian.Platform.isMobile,
+        });
+      };
+      if (!entry.inline && !conceptSenses.length) attachPopoverEditor({
         app: this.app, file: entry.file, popover: pop, corner, content: contentEl, component: comp,
         mode: () => this.settings.popoverEditMode || "inline", t: (key, vars) => this.t(key, vars),
-        render: async () => { contentEl.empty(); await this.renderNoteInto(contentEl, entry.file, comp); },
+        onEditStart: () => clearPopoverOutline(pop),
+        render: async () => { contentEl.empty(); await this.renderNoteInto(contentEl, entry.file, comp); renderOutline(); },
       });
+      renderOutline();
+      // 相关词条 / 出现位置放进可整体收起的容器，切到义项时隐藏。
+      const extras = body.createDiv({ cls: "lexis-popover-extras" });
       if (!entry.inline && this.settings.showRelated) {
-        const div = body.createDiv({ cls: "lexis-divider" });
-        const n = await this.renderTypedRelations(body, entry.file);
+        const div = extras.createDiv({ cls: "lexis-divider" });
+        const n = await this.renderTypedRelations(extras, entry.file);
         if (!n) div.remove();
       }
       if (!entry.inline && this.settings.showOccurrences) {
-        body.createDiv({ cls: "lexis-divider" });
-        const occTitle = body.createDiv({ cls: "lexis-section-title", text: `📍 ${this.t("popover.occurrences", { count: "…" })}` });
-        const occWrap = body.createDiv();
+        extras.createDiv({ cls: "lexis-divider" });
+        const occTitle = extras.createDiv({ cls: "lexis-section-title", text: `📍 ${this.t("popover.occurrences", { count: "…" })}` });
+        const occWrap = extras.createDiv();
         occWrap.setText(this.t("common.searching"));
         const rawList = await this.findOccurrences(entry.display);
         if (this._popover === pop) {
@@ -354,6 +389,32 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
           this.positionPopover(pop, spanEl);
         }
       }
+      if (tabsEl) {
+        const renderFile = async (file: ObsidianTFile): Promise<boolean> => {
+          contentEl.empty();
+          await this.renderNoteInto(contentEl, file, comp);
+          if (this._popover !== pop) return false;
+          renderOutline();
+          this.positionPopover(pop, spanEl);
+          return true;
+        };
+        attachConceptTabs({
+          app: this.app,
+          container: tabsEl,
+          sourcePath: entry.file.path,
+          conceptFile: entry.file,
+          conceptTitle: heading.title,
+          senses: conceptSenses,
+          t: (key, vars) => this.t(key, vars),
+          renderFile,
+          setTitle: (text) => titleMain.setText(text),
+          setChromeVisible: (visible) => {
+            extras.classList.toggle("lexis-hide", !visible);
+            meta.classList.toggle("lexis-hide", !visible);
+            if (masteredBtn) masteredBtn.classList.toggle("lexis-hide", !visible);
+          },
+        });
+      }
       this.positionPopover(pop, spanEl);
     } catch (err) { body.setText(this.t("popover.readFailed", { error: errorMessage(err) })); }
   }
@@ -369,7 +430,13 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     pop.setCssStyles({ left: left + "px", top: top + "px" });
   }
   applyPopoverAppearance(pop: HTMLElement): void {
-    const width = Math.max(260, Number(this.settings.popoverWidth) || 460);
+    const isMobile = obsidian.Platform.isMobile;
+    const win = pop.ownerDocument.defaultView;
+    // 桌面端用用户设定宽度（拖拽后会记住，默认 560 足以常驻大纲细栏）；
+    // 移动端忽略固定宽度、让卡片贴合屏幕，避免 560px 在手机上溢出，也保证细栏走「目录」按钮。
+    const preferred = Math.max(260, Number(this.settings.popoverWidth) || 560);
+    const viewportCap = Math.max(260, (win?.innerWidth || 1024) - (isMobile ? 16 : 20));
+    const width = Math.min(preferred, viewportCap);
     const height = Math.max(160, Number(this.settings.popoverMaxHeight) || 420);
     const fontSize = "var(--font-text-size, 16px)";
     pop.setCssProps({

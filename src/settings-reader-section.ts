@@ -2,7 +2,7 @@ import { Setting } from "obsidian";
 import type { SettingsRuntime } from "./settings-tab";
 import type { PathSuggestConstructor } from "./settings-suggest";
 import { addCurrentChoice } from "./settings-choice";
-import { addSelectionPillActions, addSelectionPillPosition } from "./settings-selection-pill";
+import { addSelectionPillActions, addSelectionPillPosition, addSelectionPillStyle } from "./settings-selection-pill";
 import { DEFAULT_SETTINGS } from "./default-settings";
 
 interface ReaderSettingsContext {
@@ -23,10 +23,19 @@ export function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles,
   ], plugin.settings.popoverEditMode, async (value) => { plugin.settings.popoverEditMode = value; await save(); });
   new Setting(card).setName(t("settings.hoverDelay")).setDesc(t("settings.hoverDelayDesc"))
     .addSlider((slider) => slider.setLimits(0, 3, .1).setValue(plugin.settings.hoverDelayMs / 1000).onChange(async (value) => { plugin.settings.hoverDelayMs = Math.round(value * 1000); await save(); }));
+  new Setting(card).setName(t("settings.popoverOutline")).setDesc(t("settings.popoverOutlineDesc"))
+    .addToggle((toggle) => toggle.setValue(plugin.settings.popoverOutline !== false).onChange(async (value) => { plugin.settings.popoverOutline = value; await save(); }));
+  addCurrentChoice(new Setting(card).setName(t("settings.outlineDepth")).setDesc(t("settings.outlineDepthDesc")), [
+    { value: "2", label: t("settings.outlineDepth2") },
+    { value: "3", label: t("settings.outlineDepth3") },
+    { value: "4", label: t("settings.outlineDepth4") },
+  ], String(plugin.settings.outlineDepth || 3), async (value) => { plugin.settings.outlineDepth = Number(value) || 3; await save(); });
   new Setting(card).setName(t("settings.showRelated")).addToggle((toggle) => toggle.setValue(plugin.settings.showRelated).onChange(async (value) => { plugin.settings.showRelated = value; await save(); }));
+  new Setting(card).setName(t("settings.pillSection")).setHeading();
   new Setting(card).setName(t("settings.selectionPill"))
     .addToggle((toggle) => toggle.setValue(plugin.settings.selectionPill).onChange(async (value) => { plugin.settings.selectionPill = value; await save(); if (!value) plugin.removeSelPill(); }));
   addSelectionPillActions(card, { Setting, settings: plugin.settings, t, save });
+  addSelectionPillStyle(card, { Setting, settings: plugin.settings, t, save });
   addSelectionPillPosition(card, { Setting, settings: plugin.settings, t, save });
 
   const templates = topSection("templates", t("settings.newEntry"));

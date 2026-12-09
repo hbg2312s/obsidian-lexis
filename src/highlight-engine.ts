@@ -16,6 +16,7 @@ import { preferredDictionary, type resolveDictionaries } from "./dictionary-sour
 import { dictionaryVisibleIn } from "./dictionary-visibility";
 import { firstMatchOffsets } from "./highlight-once";
 import { dictionaryKey, effectiveProfile } from "./highlight-profiles";
+import { outlineMarkerTailLength, parseOutlineMarker } from "./outline-model";
 
 type HighlightStyleOptions = { external?: boolean; pdf?: boolean; path?: string };
 // Foreign EPUB documents provide native DOM APIs, not Obsidian's global extensions.
@@ -270,7 +271,39 @@ function createHighlightEngine({ Notice, boundedSource, compactMixedScriptSpacin
   }
 
   // ---------- 阅读模式高亮 ----------
+  /** 去掉标题行尾的 {outline}/{outline: 名} 标记；阅读视图和悬浮卡都走这个后处理器。 */
+  stripOutlineMarkersIn(el: HTMLElement): void {
+    const headings = el.matches?.("h1, h2, h3, h4, h5, h6")
+      ? [el]
+      : Array.from(el.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6"));
+    for (const heading of headings) {
+      // 标记稍后会从可见文本剥掉；先把"被标记/显示名"记在 heading 上，大纲据此筛选。
+      const fullText = heading.textContent || "";
+      const marker = parseOutlineMarker(fullText);
+      if (!marker.marked) continue;
+      heading.dataset.lexisOutline = marker.label || "";
+      // 只从整条标题的末尾反向扣减字符，避免跨文本节点漏剥或误伤标题中间文本。
+      let remaining = outlineMarkerTailLength(fullText);
+      if (remaining <= 0) continue;
+      const walker = heading.ownerDocument.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      const textNodes: Text[] = [];
+      let node: Node | null;
+      while ((node = walker.nextNode())) {
+        if (node.nodeType === Node.TEXT_NODE) textNodes.push(node as Text);
+      }
+      for (let i = textNodes.length - 1; i >= 0 && remaining > 0; i--) {
+        const current = textNodes[i];
+        const value = current.nodeValue || "";
+        if (!value) continue;
+        const cut = Math.min(value.length, remaining);
+        current.nodeValue = value.slice(0, value.length - cut);
+        remaining -= cut;
+      }
+    }
+  }
   highlightElement(el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
+    // 先剥标记再高亮：否则标记会被包进 .lexis-hl，大纲取文本时会带上它。
+    this.stripOutlineMarkersIn(el);
     if (!automaticHighlighting(this.settings) || !this._pattern || !this.index.size) return;
     if (!this.highlightAllowedAt(ctx?.sourcePath)) return;
     if (el.closest && el.closest(".lexis-popover,.lexis-library-preview,.lexis-log-row-content")) return;

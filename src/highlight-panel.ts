@@ -64,7 +64,8 @@ export class LexisHighlightPanel extends Modal {
   }
 
   private render(): void {
-    const t = this.host.t;
+    // 必须经由包装函数调用：宿主 t 的实现读 this.i18n，直接取引用会丢 this 并抛错。
+    const t = (key: string, vars?: TranslationVars): string => this.host.t(key, vars);
     const content = this.contentEl;
     content.empty();
     content.addClass("lexis-panel-content");

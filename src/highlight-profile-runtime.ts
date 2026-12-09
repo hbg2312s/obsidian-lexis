@@ -11,6 +11,8 @@ import { groupDuplicateTitles } from "./duplicate-titles";
 import { dictionaryName } from "./dictionary-sources";
 import { isIgnoredValue } from "./note-ignore-state";
 import { applyProfile, captureProfile, enabledKeys, findProfile, nextProfileId, profileForFolder } from "./highlight-profiles";
+import { outlineHeadingAt } from "./outline-command";
+import { toggleOutlineMarker } from "./outline-model";
 
 type TranslationVars = Record<string, string | number | boolean | null | undefined>;
 
@@ -99,6 +101,18 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       new LexisHighlightPanel(host.app, host).open();
     }
 
+    /** 命令面板 / 编辑器右键：切换光标所在标题行的 {outline} 标记。 */
+    toggleOutlineHeading(): boolean {
+      const host = this as unknown as HighlightProfileHost;
+      const editor = host.app.workspace.activeEditor?.editor;
+      const target = editor ? outlineHeadingAt(editor) : null;
+      if (!editor || !target) return false;
+      const next = toggleOutlineMarker(target.text);
+      if (next === target.text) return false;
+      editor.replaceRange(next, { line: target.line, ch: 0 }, { line: target.line, ch: target.text.length });
+      return true;
+    }
+
     /** 笔记自己在 frontmatter 里写了 lexis-ignore: true 时，整篇不参与高亮。 */
     highlightIgnoredNote(path?: string | null): boolean {
       if (!path) return false;
@@ -130,7 +144,7 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
       new LexisQuickSearch(host.app, {
         app: host.app,
         index: host.index,
-        t: host.t,
+        t: (key, vars) => host.t(key, vars),
         dictionaryLabel: (entry) => {
           const row = host.dictSettingForFile(entry.file);
           return row ? dictionaryName(row) : "";
@@ -154,7 +168,7 @@ function createHighlightProfileRuntime(): PropertyDescriptorMap {
         .map((file) => ({ path: file.path, basename: file.basename }));
       new LexisDuplicateModal(host.app, {
         app: host.app,
-        t: host.t,
+        t: (key, vars) => host.t(key, vars),
         groups: groupDuplicateTitles(files),
         effectivePath: (title) => host.index.get(title.toLowerCase())?.file?.path,
         openFile: (path) => {

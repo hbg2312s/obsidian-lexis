@@ -250,6 +250,10 @@ export interface LexisSettings {
   popoverMaxHeight: number;
   popoverFontSize: number;
   popoverEditMode: "inline" | "window";
+  /** 悬浮卡左侧「预览大纲」：列出词条正文标题，点一下滚到对应小节。 */
+  popoverOutline: boolean;
+  /** 大纲最深到几级标题（2 / 3 / 4，默认 3）。 */
+  outlineDepth: number;
   hoverDelayMs: number;
   clickHighlightToOpen: boolean;
   mobileTapAction: "popover" | "open";
@@ -316,6 +320,14 @@ export interface LexisSettings {
   selectionPillOffsetX: number;
   selectionPillOffsetY: number;
   selectionPillScale: number;
+  /** 药丸按钮是否只显示图标（隐藏文字标签），默认 true。 */
+  selectionPillIconOnly: boolean;
+  /** 药丸背景色；空字符串表示跟随主题强调色。 */
+  selectionPillColor: string;
+  /** 药丸背景不透明度 0.4–1，默认 1。 */
+  selectionPillOpacity: number;
+  /** 是否显示按钮之间的分隔竖线，默认 true。 */
+  selectionPillDividers: boolean;
   lastSelectionFolder: string;
   enablePdfHighlight: boolean;
   dicts: DictionarySetting[];

@@ -1,6 +1,6 @@
 {
-  "id": "lexis",
-  "name": "Lexis",
+  "id": "lexis-custom",
+  "name": "Lexis 定制版",
   "version": "1.17.30",
   "minAppVersion": "1.8.7",
   "description": "Turn Markdown atomic notes into a personal glossary with automatic term highlighting, hover definitions, and PDF, EPUB, browser, and Zotero reading support.",
