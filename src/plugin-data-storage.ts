@@ -36,7 +36,11 @@ export class PluginDataStorage {
     const io = this.host.app.vault.adapter;
     if (!(await io.exists(folder))) return;
     const root = await io.list(folder);
-    if (root.files.some(path => !path.endsWith("/.DS_Store") && (empty || !encounterSnapshotName(path))) || root.folders.some(path => empty || path !== `${folder}/reviews`)) {
+    // 允许：.DS_Store、插件的 encounter 快照（windows--<id>.json 等）、以及插件自己写的 diagnostics.json。
+    // empty=true 时（迁移到新目录）仍要求目录为空，只忽略 .DS_Store。
+    const allowedFile = (path: string): boolean =>
+      path.endsWith("/.DS_Store") || (!empty && (!!encounterSnapshotName(path) || path.endsWith("/diagnostics.json")));
+    if (root.files.some(path => !allowedFile(path)) || root.folders.some(path => empty || path !== `${folder}/reviews`)) {
       throw new Error("Choose a dedicated Lexis data folder, not a notes folder or another plugin's folder.");
     }
   }

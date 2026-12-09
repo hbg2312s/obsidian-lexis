@@ -5203,7 +5203,8 @@ var PluginDataStorage = class {
     const io = this.host.app.vault.adapter;
     if (!await io.exists(folder)) return;
     const root = await io.list(folder);
-    if (root.files.some((path) => !path.endsWith("/.DS_Store") && (empty || !encounterSnapshotName(path))) || root.folders.some((path) => empty || path !== `${folder}/reviews`)) {
+    const allowedFile = (path) => path.endsWith("/.DS_Store") || !empty && (!!encounterSnapshotName(path) || path.endsWith("/diagnostics.json"));
+    if (root.files.some((path) => !allowedFile(path)) || root.folders.some((path) => empty || path !== `${folder}/reviews`)) {
       throw new Error("Choose a dedicated Lexis data folder, not a notes folder or another plugin's folder.");
     }
   }
