@@ -16,7 +16,7 @@ interface ReaderSettingsContext {
 
 export function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSuggest }: ReaderSettingsContext): void {
   const t = plugin.t.bind(plugin), save = () => plugin.saveSettings();
-  const card = topSection("popover", t("settings.readingInteractions"));
+  const card = topSection("popover", t("settings.pagePopover"));
   new Setting(card).setName(t("settings.clickHighlightToOpen")).setDesc(t("settings.clickHighlightToOpenDesc"))
     .addToggle((toggle) => toggle.setValue(plugin.settings.clickHighlightToOpen !== false).onChange(async (value) => { plugin.settings.clickHighlightToOpen = value; await save(); }));
   addCurrentChoice(new Setting(card).setName(t("settings.popoverEditMode")), [
@@ -34,12 +34,13 @@ export function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles,
     { value: "4", label: t("settings.outlineDepth4") },
   ], String(plugin.settings.outlineDepth || 3), async (value) => { plugin.settings.outlineDepth = Number(value) || 3; await save(); });
   new Setting(card).setName(t("settings.showRelated")).addToggle((toggle) => toggle.setValue(plugin.settings.showRelated).onChange(async (value) => { plugin.settings.showRelated = value; await save(); }));
-  new Setting(card).setName(t("settings.pillSection")).setHeading();
-  new Setting(card).setName(t("settings.selectionPill"))
+
+  const pillCard = topSection("selection-pill", t("settings.pagePill"));
+  new Setting(pillCard).setName(t("settings.selectionPill"))
     .addToggle((toggle) => toggle.setValue(plugin.settings.selectionPill).onChange(async (value) => { plugin.settings.selectionPill = value; await save(); if (!value) plugin.removeSelPill(); }));
-  addSelectionPillActions(card, { Setting, settings: plugin.settings, t, save });
-  addSelectionPillStyle(card, { Setting, settings: plugin.settings, t, save });
-  addSelectionPillPosition(card, { Setting, settings: plugin.settings, t, save });
+  addSelectionPillActions(pillCard, { Setting, settings: plugin.settings, t, save });
+  addSelectionPillStyle(pillCard, { Setting, settings: plugin.settings, t, save });
+  addSelectionPillPosition(pillCard, { Setting, settings: plugin.settings, t, save });
 
   const templates = topSection("templates", t("settings.newEntry"));
   addCurrentChoice(new Setting(templates).setName(t("settings.emptyNotePreset")).setDesc(t("settings.emptyNotePresetDesc")), [

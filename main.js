@@ -2197,7 +2197,27 @@ var customMessages = {
   "senses.exists": { zh: "\u4E49\u9879\u300C{title}\u300D\u5DF2\u5B58\u5728", en: "Sense \u201C{title}\u201D already exists" },
   "senses.createFailed": { zh: "\u65B0\u5EFA\u4E49\u9879\u5931\u8D25\uFF1A{error}", en: "Failed to create sense: {error}" },
   "settings.popoverScale": { zh: "\u9884\u89C8\u5361\u7247\u7F29\u653E", en: "Preview card scale" },
-  "settings.popoverScaleDesc": { zh: "\u6574\u4F53\u7F29\u653E\u60AC\u6D6E\u5361\uFF08\u5B57\u53F7\u3001\u95F4\u8DDD\u3001\u6309\u94AE\u4E00\u8D77\u7F29\u653E\uFF09\u3002\u89C9\u5F97\u5B57\u592A\u5927\u5C31\u8C03\u5C0F\u3002", en: "Scales the whole hover card (text, spacing and buttons together). Lower it if the text feels too large." }
+  "settings.popoverScaleDesc": { zh: "\u6574\u4F53\u7F29\u653E\u60AC\u6D6E\u5361\uFF08\u5B57\u53F7\u3001\u95F4\u8DDD\u3001\u6309\u94AE\u4E00\u8D77\u7F29\u653E\uFF09\u3002\u89C9\u5F97\u5B57\u592A\u5927\u5C31\u8C03\u5C0F\u3002", en: "Scales the whole hover card (text, spacing and buttons together). Lower it if the text feels too large." },
+  "settings.pageGeneral": { zh: "\u5E38\u89C4", en: "General" },
+  "settings.pageMobile": { zh: "\u79FB\u52A8\u7AEF", en: "Mobile" },
+  "settings.pageDictionary": { zh: "\u8BCD\u5178\u4E0E\u6765\u6E90", en: "Dictionaries & sources" },
+  "settings.pageInline": { zh: "\u5185\u8054\u8BCD\u6761", en: "Inline entries" },
+  "settings.pageTemplates": { zh: "\u65B0\u5EFA\u4E0E\u6A21\u677F", en: "New entries & templates" },
+  "settings.pageRules": { zh: "\u6536\u5F55\u4E0E\u914D\u8272", en: "Inclusion & colors" },
+  "settings.pageHighlight": { zh: "\u9AD8\u4EAE", en: "Highlights" },
+  "settings.pagePopover": { zh: "\u60AC\u6D6E\u5361", en: "Hover card" },
+  "settings.pagePill": { zh: "\u5212\u8BCD\u836F\u4E38", en: "Selection pill" },
+  "settings.pageOccurrences": { zh: "\u51FA\u5904\u4E0E\u5907\u6CE8", en: "Sources & notes" },
+  "settings.pageReview": { zh: "\u590D\u4E60\u4E0E\u8C03\u5EA6", en: "Review & scheduling" },
+  "settings.pageData": { zh: "\u6570\u636E\u4E0E\u7EF4\u62A4", en: "Data & maintenance" },
+  "settings.pageIntegrations": { zh: "\u96C6\u6210", en: "Integrations" },
+  "settings.pageHelp": { zh: "\u5E2E\u52A9", en: "Help" },
+  "settings.groupBasic": { zh: "\u57FA\u7840", en: "Basics" },
+  "settings.groupContent": { zh: "\u5185\u5BB9", en: "Content" },
+  "settings.groupReading": { zh: "\u9605\u8BFB", en: "Reading" },
+  "settings.groupReview": { zh: "\u590D\u4E60", en: "Review" },
+  "settings.groupSystem": { zh: "\u7CFB\u7EDF", en: "System" },
+  "settings.groupCustom": { zh: "\u81EA\u5B9A\u4E49", en: "Custom" }
 };
 
 // src/i18n.ts
@@ -11137,7 +11157,7 @@ function addSelectionPillActions(container, { Setting: Setting15, settings, t, s
 // src/settings-reader-section.ts
 function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSuggest }) {
   const t = plugin.t.bind(plugin), save = () => plugin.saveSettings();
-  const card = topSection("popover", t("settings.readingInteractions"));
+  const card = topSection("popover", t("settings.pagePopover"));
   new import_obsidian25.Setting(card).setName(t("settings.clickHighlightToOpen")).setDesc(t("settings.clickHighlightToOpenDesc")).addToggle((toggle) => toggle.setValue(plugin.settings.clickHighlightToOpen !== false).onChange(async (value) => {
     plugin.settings.clickHighlightToOpen = value;
     await save();
@@ -11173,15 +11193,15 @@ function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSug
     plugin.settings.showRelated = value;
     await save();
   }));
-  new import_obsidian25.Setting(card).setName(t("settings.pillSection")).setHeading();
-  new import_obsidian25.Setting(card).setName(t("settings.selectionPill")).addToggle((toggle) => toggle.setValue(plugin.settings.selectionPill).onChange(async (value) => {
+  const pillCard = topSection("selection-pill", t("settings.pagePill"));
+  new import_obsidian25.Setting(pillCard).setName(t("settings.selectionPill")).addToggle((toggle) => toggle.setValue(plugin.settings.selectionPill).onChange(async (value) => {
     plugin.settings.selectionPill = value;
     await save();
     if (!value) plugin.removeSelPill();
   }));
-  addSelectionPillActions(card, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
-  addSelectionPillStyle(card, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
-  addSelectionPillPosition(card, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
+  addSelectionPillActions(pillCard, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
+  addSelectionPillStyle(pillCard, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
+  addSelectionPillPosition(pillCard, { Setting: import_obsidian25.Setting, settings: plugin.settings, t, save });
   const templates = topSection("templates", t("settings.newEntry"));
   addCurrentChoice(new import_obsidian25.Setting(templates).setName(t("settings.emptyNotePreset")).setDesc(t("settings.emptyNotePresetDesc")), [
     { value: "blank", label: t("settings.emptyNoteBlank") },
@@ -11510,16 +11530,31 @@ function orderedSectionKeys(available, saved) {
 
 // src/settings-navigation-model.ts
 var SETTINGS_TABS = [
-  { id: "general", label: "settings.tabGeneral", sections: ["general", "data"] },
-  { id: "vocabulary", label: "settings.tabVocabulary", sections: ["dictionary", "inline", "vocabulary-rules", "templates"] },
-  { id: "reading", label: "settings.tabStyle", sections: ["highlight", "popover", "occurrences"] },
-  { id: "review", label: "settings.tabReview", sections: ["review"] },
-  { id: "integrations", label: "settings.tabIntegrations", sections: ["bridge", "marginnote"] },
-  { id: "other", label: "settings.tabOther", sections: ["mobile", "manual"] }
+  { id: "general", label: "settings.pageGeneral", sections: ["general"], icon: "settings", group: "settings.groupBasic" },
+  { id: "mobile", label: "settings.pageMobile", sections: ["mobile"], icon: "smartphone", group: "settings.groupBasic" },
+  { id: "dictionary", label: "settings.pageDictionary", sections: ["dictionary"], icon: "book", group: "settings.groupContent" },
+  { id: "inline", label: "settings.pageInline", sections: ["inline"], icon: "link", group: "settings.groupContent" },
+  { id: "templates", label: "settings.pageTemplates", sections: ["templates"], icon: "file-plus", group: "settings.groupContent" },
+  { id: "rules", label: "settings.pageRules", sections: ["vocabulary-rules"], icon: "palette", group: "settings.groupContent" },
+  { id: "highlight", label: "settings.pageHighlight", sections: ["highlight"], icon: "highlighter", group: "settings.groupReading" },
+  { id: "popover", label: "settings.pagePopover", sections: ["popover"], icon: "layout", group: "settings.groupReading" },
+  { id: "pill", label: "settings.pagePill", sections: ["selection-pill"], icon: "mouse-pointer", group: "settings.groupReading" },
+  { id: "occurrences", label: "settings.pageOccurrences", sections: ["occurrences"], icon: "map-pin", group: "settings.groupReading" },
+  { id: "review", label: "settings.pageReview", sections: ["review"], icon: "repeat", group: "settings.groupReview" },
+  { id: "data", label: "settings.pageData", sections: ["data"], icon: "database", group: "settings.groupSystem" },
+  { id: "integrations", label: "settings.pageIntegrations", sections: ["bridge", "marginnote"], icon: "plug", group: "settings.groupSystem" },
+  { id: "help", label: "settings.pageHelp", sections: ["manual"], icon: "help-circle", group: "settings.groupSystem" }
 ];
 function settingsTabGroups(custom = [], names = {}, t) {
-  const groups = SETTINGS_TABS.map((tab) => ({ id: tab.id, name: names[tab.id]?.trim() || t(tab.label) }));
-  for (const group of custom) if (group.id.startsWith("custom-") && group.name.trim() && !groups.some((item) => item.id === group.id)) groups.push({ id: group.id, name: group.name.trim() });
+  const groups = SETTINGS_TABS.map((tab) => ({
+    id: tab.id,
+    name: names[tab.id]?.trim() || t(tab.label),
+    icon: tab.icon,
+    group: tab.group
+  }));
+  for (const group of custom) if (group.id.startsWith("custom-") && group.name.trim() && !groups.some((item) => item.id === group.id)) {
+    groups.push({ ...group, name: group.name.trim(), group: group.group || "settings.groupCustom" });
+  }
   return groups;
 }
 function settingsTabForSection(key, assignments, groups = SETTINGS_TABS) {
@@ -11639,7 +11674,7 @@ function createSettingsNavigation(container, sections, options) {
   let names = { ...options.tabNames };
   let custom = [...options.customTabs || []];
   const groups = settingsTabGroups(custom, names, options.t);
-  let tabOrder = orderedSectionKeys(groups.map((tab) => tab.id), options.tabOrder);
+  let tabOrder = groups.map((tab) => tab.id);
   let assignments = { ...options.assignments };
   let active = tabOrder.includes(options.activeTab) ? options.activeTab : "general";
   const buttons = /* @__PURE__ */ new Map(), panels = /* @__PURE__ */ new Map();
@@ -11655,9 +11690,7 @@ function createSettingsNavigation(container, sections, options) {
       button.parentElement.classList.toggle("is-active", key === id);
     }
     search?.refresh();
-    const current = buttons.get(id).parentElement.getBoundingClientRect(), viewport = tabs.getBoundingClientRect();
-    if (current.left < viewport.left) tabs.scrollLeft -= viewport.left - current.left;
-    else if (current.right > viewport.right) tabs.scrollLeft += current.right - viewport.right;
+    buttons.get(id)?.parentElement?.scrollIntoView({ block: "nearest" });
     if (changed && persist) options.onTabChange(id);
   };
   const tabFor = (key) => settingsTabForSection(key, assignments, groups);
@@ -11666,16 +11699,18 @@ function createSettingsNavigation(container, sections, options) {
   };
   const addTab = tabs.createEl("button", { cls: "lexis-settings-add-tab", attr: { type: "button", "aria-label": options.t("settings.addTab"), title: options.t("settings.addTab") } });
   options.setIcon(addTab, "plus");
-  const tabSort = createSettingsSortable({ container: tabs, axis: "x", handleless: true, endBoundary: addTab, label: options.t("settings.reorder"), onOrder: (ids) => {
-    tabOrder = ids;
-    options.onTabOrderChange(ids);
-  } });
-  const addGroup = ({ id, name }) => {
+  let lastGroup = null;
+  const addGroup = ({ id, name, icon, group }) => {
+    if (group && group !== lastGroup) {
+      tabs.insertBefore(tabs.createDiv({ cls: "lexis-settings-nav-group", text: options.t(group) }), addTab);
+      lastGroup = group;
+    }
     const wrapper = tabs.createDiv({ cls: "lexis-settings-tab-wrapper", attr: { role: "presentation" } });
     tabs.insertBefore(wrapper, addTab);
-    const button = wrapper.createEl("button", { cls: "lexis-settings-tab", text: name, attr: { type: "button", role: "tab" } });
+    const button = wrapper.createEl("button", { cls: "lexis-settings-tab", attr: { type: "button", role: "tab" } });
+    if (icon) options.setIcon(button.createSpan({ cls: "lexis-settings-nav-icon" }), icon);
+    button.createSpan({ cls: "lexis-settings-nav-label", text: name });
     button.id = `${prefix}-${id}`;
-    tabSort.attach(wrapper, button, id);
     const panel = container.createDiv({ cls: "lexis-settings-tabpanel lexis-settings-sections" });
     panel.id = `${button.id}-panel`;
     panel.setAttribute("role", "tabpanel");
@@ -11686,11 +11721,12 @@ function createSettingsNavigation(container, sections, options) {
     panels.set(id, panel);
     button.addEventListener("click", () => activate(id));
     button.addEventListener("keydown", (event) => {
-      if (event.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
+      const step = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
       const index = tabOrder.indexOf(id);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? tabOrder.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + tabOrder.length) % tabOrder.length;
-      buttons.get(tabOrder[next]).focus();
+      const next = event.key === "Home" ? 0 : event.key === "End" ? tabOrder.length - 1 : (index + step + tabOrder.length) % tabOrder.length;
+      buttons.get(tabOrder[next])?.focus();
       activate(tabOrder[next]);
     });
   };
@@ -11759,7 +11795,8 @@ function createSettingsNavigation(container, sections, options) {
       group.name = name;
       names = { ...names, [group.id]: name };
       custom = custom.map((item) => item.id === group.id ? { ...item, name } : item);
-      buttons.get(group.id).textContent = name;
+      const labelEl = buttons.get(group.id)?.querySelector(".lexis-settings-nav-label");
+      if (labelEl) labelEl.textContent = name;
       panels.get(group.id).querySelector(".lexis-settings-search-group-label").textContent = name;
       options.onGroupsChange?.(names, custom);
       search.refresh();

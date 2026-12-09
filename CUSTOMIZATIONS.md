@@ -352,6 +352,16 @@ senses
 - `applyPopoverAppearance()` 写入 CSS 变量 `--lexis-popover-scale`；`styles.css` 的 `.lexis-popover` 用 `transform: scale(...)`、`transform-origin: top left`（定位不受影响）。
 - 拖拽改宽度的换算按缩放比例修正（`offsetWidth` 布局像素 / `scale`），避免缩放后拖拽错位。
 
+### 26. 设置界面改为左侧竖排导航
+
+把原来的横向 6 标签改成**左侧竖排导航（14 页 / 5 组）+ 右侧单页卡片**：
+- 分组：基础（常规/移动端）、内容（词典与来源/内联词条/新建与模板/收录与配色）、阅读（高亮/悬浮卡/划词药丸/出处与备注）、复习（复习与调度）、系统（数据与维护/集成/帮助）。
+- 每页带图标（lucide），活跃项强调色左竖条 + 浅底；导航项过多时左栏独立滚动。
+- 「悬浮与划词」拆成 **悬浮卡** 与 **划词药丸** 两个独立分区（`settings-reader-section.ts` 新增 `selection-pill` 分区）。
+- 复用现有分区渲染与全局搜索：搜索时隐藏左栏、结果按页显示；窄屏（<760px）自动回退为顶部横向标签。
+- 模型在 `src/settings-navigation-model.ts`（`SETTINGS_TABS` 现为 14 页，含 icon/group）。导航渲染仍是 `settings-navigation.ts`，只改外壳为竖排 + 图标 + 分组标题 + 上下键导航；移除了“新建页/拖拽排序”入口（页面顺序由模型固定），重命名/折叠全部仍在左下工具区。
+- 待办：页级“已修改”圆点、每页/每卡片“重置”、搜索结果面包屑跳转并高亮目标行。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

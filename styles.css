@@ -2688,3 +2688,95 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
 .lexis-sense-backlink-target:hover { text-decoration: underline; }
 .lexis-concept-sense-form { display: flex; flex-direction: column; gap: 10px; }
 .lexis-concept-sense-form input { width: 100%; }
+
+/* ===== Settings: left vertical navigation (custom) ===== */
+.lexis-settings-root {
+    display: grid;
+    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 20px;
+    align-items: start;
+}
+.lexis-settings-root > .lexis-settings-title-row { grid-column: 1 / -1; }
+.lexis-settings-root > .lexis-settings-navigation-header {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 4px;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: calc(100vh - 150px);
+}
+.lexis-settings-root > .lexis-settings-navigation { grid-column: 2; grid-row: 2; min-width: 0; }
+.lexis-settings-navigation-header > .lexis-settings-search { order: -1; margin: 0 0 4px; }
+.lexis-settings-tabs {
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 1px;
+    min-width: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+.lexis-settings-tabs[hidden] { display: none; }
+.lexis-settings-nav-group {
+    padding: 12px 9px 3px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: var(--text-faint);
+    user-select: none;
+}
+.lexis-settings-tab-wrapper {
+    width: 100%;
+    flex: 0 0 auto;
+    border: 0;
+    background: transparent;
+    border-radius: 8px;
+}
+.lexis-settings-tab-wrapper.is-active {
+    background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+    box-shadow: inset 3px 0 0 var(--interactive-accent);
+    color: var(--text-accent);
+}
+.lexis-settings-root button.lexis-settings-tab {
+    width: 100%;
+    min-height: 34px;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    text-align: left;
+    white-space: nowrap;
+}
+.lexis-settings-root button.lexis-settings-tab[aria-selected="true"] { color: var(--text-accent); font-weight: 600; }
+.lexis-settings-root button.lexis-settings-tab[aria-selected="true"]:hover { background: transparent; }
+.lexis-settings-nav-icon { display: inline-flex; align-items: center; color: currentColor; opacity: .85; }
+.lexis-settings-nav-icon svg { width: 15px; height: 15px; }
+.lexis-settings-nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lexis-settings-tab-tools {
+    order: 1;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--background-modifier-border);
+}
+.lexis-settings-root .lexis-settings-add-tab { display: none; }
+/* 搜索时隐藏左栏，内容占满 */
+.lexis-settings-root.is-searching { display: block; }
+.lexis-settings-root.is-searching > .lexis-settings-navigation-header { position: static; max-height: none; flex-direction: row; }
+.lexis-settings-root.is-searching .lexis-settings-tabs, .lexis-settings-root.is-searching .lexis-settings-tab-tools { display: none; }
+@media (max-width: 760px) {
+    .lexis-settings-root { display: block; }
+    .lexis-settings-root > .lexis-settings-navigation-header { position: static; max-height: none; }
+    .lexis-settings-tabs { flex-direction: row; overflow-x: auto; gap: 4px; border-bottom: 1px solid var(--background-modifier-border); padding-bottom: 8px; margin-bottom: 6px; }
+    .lexis-settings-nav-group { display: none; }
+    .lexis-settings-tab-wrapper { width: auto; background: var(--background-secondary); border-radius: var(--radius-s); }
+    .lexis-settings-root button.lexis-settings-tab { width: auto; }
+}

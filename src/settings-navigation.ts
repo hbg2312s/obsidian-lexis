@@ -35,7 +35,7 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
   let names = { ...options.tabNames };
   let custom = [...(options.customTabs || [])];
   const groups = settingsTabGroups(custom, names, options.t);
-  let tabOrder = orderedSectionKeys(groups.map((tab) => tab.id), options.tabOrder);
+  let tabOrder = groups.map((tab) => tab.id);
   let assignments = { ...options.assignments };
   let active = tabOrder.includes(options.activeTab) ? options.activeTab : "general";
   const buttons = new Map<string, HTMLButtonElement>(), panels = new Map<string, HTMLElement>();
@@ -45,33 +45,38 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     const changed = active !== id; active = id;
     for (const [key, button] of buttons) { button.setAttribute("aria-selected", String(key === id)); button.tabIndex = key === id ? 0 : -1; button.parentElement.classList.toggle("is-active", key === id); }
     search?.refresh();
-    const current = buttons.get(id).parentElement.getBoundingClientRect(), viewport = tabs.getBoundingClientRect();
-    if (current.left < viewport.left) tabs.scrollLeft -= viewport.left - current.left;
-    else if (current.right > viewport.right) tabs.scrollLeft += current.right - viewport.right;
+    buttons.get(id)?.parentElement?.scrollIntoView({ block: "nearest" });
     if (changed && persist) options.onTabChange(id);
   };
   const tabFor = (key: string) => settingsTabForSection(key, assignments, groups);
   const placeSections = () => { for (const key of order) panels.get(tabFor(key)).appendChild(sections.get(key)); };
   const addTab = tabs.createEl("button", { cls: "lexis-settings-add-tab", attr: { type: "button", "aria-label": options.t("settings.addTab"), title: options.t("settings.addTab") } });
   options.setIcon(addTab, "plus");
-  const tabSort = createSettingsSortable({ container: tabs, axis: "x", handleless: true, endBoundary: addTab, label: options.t("settings.reorder"), onOrder: (ids) => { tabOrder = ids; options.onTabOrderChange(ids); } });
-  const addGroup = ({ id, name }: SettingsTabGroup) => {
+  let lastGroup: string | null = null;
+  const addGroup = ({ id, name, icon, group }: SettingsTabGroup) => {
+    if (group && group !== lastGroup) {
+      tabs.insertBefore(tabs.createDiv({ cls: "lexis-settings-nav-group", text: options.t(group) }), addTab);
+      lastGroup = group;
+    }
     const wrapper = tabs.createDiv({ cls: "lexis-settings-tab-wrapper", attr: { role: "presentation" } });
     tabs.insertBefore(wrapper, addTab);
-    const button = wrapper.createEl("button", { cls: "lexis-settings-tab", text: name, attr: { type: "button", role: "tab" } });
-    button.id = `${prefix}-${id}`; tabSort.attach(wrapper, button, id);
+    const button = wrapper.createEl("button", { cls: "lexis-settings-tab", attr: { type: "button", role: "tab" } });
+    if (icon) options.setIcon(button.createSpan({ cls: "lexis-settings-nav-icon" }), icon);
+    button.createSpan({ cls: "lexis-settings-nav-label", text: name });
+    button.id = `${prefix}-${id}`;
     const panel = container.createDiv({ cls: "lexis-settings-tabpanel lexis-settings-sections" });
     panel.id = `${button.id}-panel`; panel.setAttribute("role", "tabpanel"); panel.setAttribute("aria-labelledby", button.id);
     panel.createDiv({ cls: "lexis-settings-search-group-label", text: name }).hidden = true;
     button.setAttribute("aria-controls", panel.id); buttons.set(id, button); panels.set(id, panel);
     button.addEventListener("click", () => activate(id));
     button.addEventListener("keydown", (event) => {
-      if (event.altKey || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
+      const step = event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 1;
       const index = tabOrder.indexOf(id);
       const next = event.key === "Home" ? 0 : event.key === "End" ? tabOrder.length - 1
-        : (index + (event.key === "ArrowRight" ? 1 : -1) + tabOrder.length) % tabOrder.length;
-      buttons.get(tabOrder[next]).focus(); activate(tabOrder[next]);
+        : (index + step + tabOrder.length) % tabOrder.length;
+      buttons.get(tabOrder[next])?.focus(); activate(tabOrder[next]);
     });
   };
   for (const id of tabOrder) addGroup(groups.find((group) => group.id === id));
@@ -115,7 +120,9 @@ export function createSettingsNavigation(container: HTMLElement, sections: Map<s
     const name = result;
     group.name = name; names = { ...names, [group.id]: name };
     custom = custom.map((item) => item.id === group.id ? { ...item, name } : item);
-    buttons.get(group.id).textContent = name; panels.get(group.id).querySelector(".lexis-settings-search-group-label").textContent = name;
+    const labelEl = buttons.get(group.id)?.querySelector(".lexis-settings-nav-label");
+    if (labelEl) labelEl.textContent = name;
+    panels.get(group.id).querySelector(".lexis-settings-search-group-label").textContent = name;
     options.onGroupsChange?.(names, custom); search.refresh();
   })(); });
   const visibleFolds = () => [...panels.values()].filter(panel => !panel.hidden)
