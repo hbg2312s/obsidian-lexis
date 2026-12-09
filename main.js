@@ -178,6 +178,7 @@ var DEFAULT_SETTINGS = {
   popoverWidth: 560,
   popoverMaxHeight: 420,
   popoverFontSize: 0,
+  popoverScale: 1,
   popoverEditMode: "inline",
   popoverOutline: true,
   outlineDepth: 3,
@@ -2194,7 +2195,9 @@ var customMessages = {
   "senses.needLabel": { zh: "\u8BF7\u586B\u5199\u4E49\u9879\u6807\u7B7E", en: "Please enter a sense label" },
   "senses.created": { zh: "\u5DF2\u65B0\u5EFA\u4E49\u9879\u300C{title}\u300D", en: "Created sense \u201C{title}\u201D" },
   "senses.exists": { zh: "\u4E49\u9879\u300C{title}\u300D\u5DF2\u5B58\u5728", en: "Sense \u201C{title}\u201D already exists" },
-  "senses.createFailed": { zh: "\u65B0\u5EFA\u4E49\u9879\u5931\u8D25\uFF1A{error}", en: "Failed to create sense: {error}" }
+  "senses.createFailed": { zh: "\u65B0\u5EFA\u4E49\u9879\u5931\u8D25\uFF1A{error}", en: "Failed to create sense: {error}" },
+  "settings.popoverScale": { zh: "\u9884\u89C8\u5361\u7247\u7F29\u653E", en: "Preview card scale" },
+  "settings.popoverScaleDesc": { zh: "\u6574\u4F53\u7F29\u653E\u60AC\u6D6E\u5361\uFF08\u5B57\u53F7\u3001\u95F4\u8DDD\u3001\u6309\u94AE\u4E00\u8D77\u7F29\u653E\uFF09\u3002\u89C9\u5F97\u5B57\u592A\u5927\u5C31\u8C03\u5C0F\u3002", en: "Scales the whole hover card (text, spacing and buttons together). Lower it if the text feels too large." }
 };
 
 // src/i18n.ts
@@ -7912,6 +7915,16 @@ function pillTextColor(background) {
   return luminance > 0.6 ? "#1a1a1a" : "#ffffff";
 }
 
+// src/popover-scale.ts
+var POPOVER_SCALE_MIN = 0.7;
+var POPOVER_SCALE_MAX = 1.4;
+function normalizePopoverScale(value) {
+  if (value === null || value === void 0 || value === "") return 1;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(POPOVER_SCALE_MAX, Math.max(POPOVER_SCALE_MIN, Math.round(n * 100) / 100));
+}
+
 // src/selection-pill-order.ts
 var SELECTION_PILL_ACTIONS = ["add", "lookup", "dictionary", "alias"];
 var SELECTION_PILL_ORDERS = [
@@ -8195,7 +8208,10 @@ function createReaderInteractions() {
         event.preventDefault();
         event.stopPropagation();
         this.readerHover.keepOpen();
-        const start = popover.getBoundingClientRect();
+        const scale = normalizePopoverScale(this.settings.popoverScale);
+        const startRect = popover.getBoundingClientRect();
+        const startWidth = popover.offsetWidth;
+        const startCssHeight = popover.offsetHeight;
         const startHeight = popover.style.height;
         const startMaxHeight = popover.style.maxHeight;
         const startX = event.clientX;
@@ -8206,10 +8222,12 @@ function createReaderInteractions() {
         } catch {
         }
         const resize = (move) => {
-          const maxWidth = Math.max(260, hostWindow.innerWidth - start.left - 10);
-          const maxHeight = Math.max(160, hostWindow.innerHeight - start.top - 10);
-          const width = Math.max(260, Math.min(maxWidth, start.width + move.clientX - startX));
-          const height = Math.max(160, Math.min(maxHeight, start.height + move.clientY - startY));
+          const dx = (move.clientX - startX) / scale;
+          const dy = (move.clientY - startY) / scale;
+          const maxWidth = Math.max(260, (hostWindow.innerWidth - startRect.left - 10) / scale);
+          const maxHeight = Math.max(160, (hostWindow.innerHeight - startRect.top - 10) / scale);
+          const width = Math.max(260, Math.min(maxWidth, startWidth + dx));
+          const height = Math.max(160, Math.min(maxHeight, startCssHeight + dy));
           popover.setCssStyles({ width: `${width}px`, height: `${height}px`, maxHeight: `${height}px` });
         };
         const finish = (cancelled) => {
@@ -8218,11 +8236,10 @@ function createReaderInteractions() {
           handle.removeEventListener("pointercancel", onPointerCancel);
           delete popover.dataset.lexisResizing;
           if (cancelled) {
-            popover.setCssStyles({ width: `${start.width}px`, height: startHeight, maxHeight: startMaxHeight });
+            popover.setCssStyles({ width: `${startWidth}px`, height: startHeight, maxHeight: startMaxHeight });
           } else {
-            const result = popover.getBoundingClientRect();
-            this.settings.popoverWidth = Math.round(result.width);
-            this.settings.popoverMaxHeight = Math.round(result.height);
+            this.settings.popoverWidth = Math.round(popover.offsetWidth);
+            this.settings.popoverMaxHeight = Math.round(popover.offsetHeight);
             popover.setCssStyles({ height: "", maxHeight: `${this.settings.popoverMaxHeight}px` });
             void this.saveSettings();
           }
@@ -9862,10 +9879,12 @@ ${line}---` + data.slice(fm.index + fm[0].length);
       const width = Math.min(preferred, viewportCap);
       const height = Math.max(160, Number(this.settings.popoverMaxHeight) || 420);
       const fontSize = "var(--font-text-size, 16px)";
+      const scale = normalizePopoverScale(this.settings.popoverScale);
       pop.setCssProps({
         "--lexis-popover-width": `${width}px`,
         "--lexis-popover-height": `${height}px`,
-        "--lexis-popover-font-size": fontSize
+        "--lexis-popover-font-size": fontSize,
+        "--lexis-popover-scale": String(scale)
       });
       pop.setCssStyles({
         width: `${width}px`,
@@ -11132,6 +11151,10 @@ function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles, hasSug
   });
   new import_obsidian25.Setting(card).setName(t("settings.hoverDelay")).setDesc(t("settings.hoverDelayDesc")).addSlider((slider) => slider.setLimits(0, 3, 0.1).setValue(plugin.settings.hoverDelayMs / 1e3).onChange(async (value) => {
     plugin.settings.hoverDelayMs = Math.round(value * 1e3);
+    await save();
+  }));
+  new import_obsidian25.Setting(card).setName(t("settings.popoverScale")).setDesc(t("settings.popoverScaleDesc")).addSlider((slider) => slider.setLimits(70, 140, 5).setValue(Math.round(normalizePopoverScale(plugin.settings.popoverScale) * 100)).onChange(async (value) => {
+    plugin.settings.popoverScale = value / 100;
     await save();
   }));
   new import_obsidian25.Setting(card).setName(t("settings.popoverOutline")).setDesc(t("settings.popoverOutlineDesc")).addToggle((toggle) => toggle.setValue(plugin.settings.popoverOutline !== false).onChange(async (value) => {

@@ -7,6 +7,7 @@ import { collectAliasTargets } from "./alias-search";
 import type { LexisEntry, LexisSettings } from "./types";
 import { pdfHighlightAt } from "./pdf-highlight-targets";
 import { normalizePillScale, positionSelectionPill, pillTextColor } from "./selection-pill-position";
+import { normalizePopoverScale } from "./popover-scale";
 import { normalizePillActions } from "./selection-pill-order";
 import { canvasHighlightAt } from "./canvas-highlight-target";
 import type { ExcalidrawHighlights } from "./excalidraw-highlights";
@@ -233,7 +234,11 @@ function createReaderInteractions(): PropertyDescriptorMap {
       event.preventDefault();
       event.stopPropagation();
       this.readerHover.keepOpen();
-      const start = popover.getBoundingClientRect();
+      const scale = normalizePopoverScale(this.settings.popoverScale);
+      const startRect = popover.getBoundingClientRect();
+      // 拖拽按“布局像素”计算（offsetWidth 不受 transform:scale 影响），屏幕位移要除以缩放比例。
+      const startWidth = popover.offsetWidth;
+      const startCssHeight = popover.offsetHeight;
       const startHeight = popover.style.height;
       const startMaxHeight = popover.style.maxHeight;
       const startX = event.clientX;
@@ -241,10 +246,12 @@ function createReaderInteractions(): PropertyDescriptorMap {
       popover.dataset.lexisResizing = "1";
       try { handle.setPointerCapture(event.pointerId); } catch { /* Pointer capture is optional in embedded documents. */ }
       const resize = (move: PointerEvent) => {
-        const maxWidth = Math.max(260, hostWindow.innerWidth - start.left - 10);
-        const maxHeight = Math.max(160, hostWindow.innerHeight - start.top - 10);
-        const width = Math.max(260, Math.min(maxWidth, start.width + move.clientX - startX));
-        const height = Math.max(160, Math.min(maxHeight, start.height + move.clientY - startY));
+        const dx = (move.clientX - startX) / scale;
+        const dy = (move.clientY - startY) / scale;
+        const maxWidth = Math.max(260, (hostWindow.innerWidth - startRect.left - 10) / scale);
+        const maxHeight = Math.max(160, (hostWindow.innerHeight - startRect.top - 10) / scale);
+        const width = Math.max(260, Math.min(maxWidth, startWidth + dx));
+        const height = Math.max(160, Math.min(maxHeight, startCssHeight + dy));
         popover.setCssStyles({ width: `${width}px`, height: `${height}px`, maxHeight: `${height}px` });
       };
       const finish = (cancelled: boolean) => {
@@ -253,11 +260,10 @@ function createReaderInteractions(): PropertyDescriptorMap {
         handle.removeEventListener("pointercancel", onPointerCancel);
         delete popover.dataset.lexisResizing;
         if (cancelled) {
-          popover.setCssStyles({ width: `${start.width}px`, height: startHeight, maxHeight: startMaxHeight });
+          popover.setCssStyles({ width: `${startWidth}px`, height: startHeight, maxHeight: startMaxHeight });
         } else {
-          const result = popover.getBoundingClientRect();
-          this.settings.popoverWidth = Math.round(result.width);
-          this.settings.popoverMaxHeight = Math.round(result.height);
+          this.settings.popoverWidth = Math.round(popover.offsetWidth);
+          this.settings.popoverMaxHeight = Math.round(popover.offsetHeight);
           popover.setCssStyles({ height: "", maxHeight: `${this.settings.popoverMaxHeight}px` });
           void this.saveSettings();
         }

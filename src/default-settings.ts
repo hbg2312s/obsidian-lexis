@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS: DefaultLexisSettings = {
   popoverWidth: 560,
   popoverMaxHeight: 420,
   popoverFontSize: 0,
+  popoverScale: 1,
   popoverEditMode: "inline",
   popoverOutline: true,
   outlineDepth: 3,

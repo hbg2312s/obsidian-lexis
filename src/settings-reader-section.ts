@@ -3,6 +3,7 @@ import type { SettingsRuntime } from "./settings-tab";
 import type { PathSuggestConstructor } from "./settings-suggest";
 import { addCurrentChoice } from "./settings-choice";
 import { addSelectionPillActions, addSelectionPillPosition, addSelectionPillStyle } from "./settings-selection-pill";
+import { normalizePopoverScale } from "./popover-scale";
 import { DEFAULT_SETTINGS } from "./default-settings";
 
 interface ReaderSettingsContext {
@@ -23,6 +24,8 @@ export function renderReaderSettings({ plugin, topSection, PathSuggest, mdFiles,
   ], plugin.settings.popoverEditMode, async (value) => { plugin.settings.popoverEditMode = value; await save(); });
   new Setting(card).setName(t("settings.hoverDelay")).setDesc(t("settings.hoverDelayDesc"))
     .addSlider((slider) => slider.setLimits(0, 3, .1).setValue(plugin.settings.hoverDelayMs / 1000).onChange(async (value) => { plugin.settings.hoverDelayMs = Math.round(value * 1000); await save(); }));
+  new Setting(card).setName(t("settings.popoverScale")).setDesc(t("settings.popoverScaleDesc"))
+    .addSlider((slider) => slider.setLimits(70, 140, 5).setValue(Math.round(normalizePopoverScale(plugin.settings.popoverScale) * 100)).onChange(async (value) => { plugin.settings.popoverScale = value / 100; await save(); }));
   new Setting(card).setName(t("settings.popoverOutline")).setDesc(t("settings.popoverOutlineDesc"))
     .addToggle((toggle) => toggle.setValue(plugin.settings.popoverOutline !== false).onChange(async (value) => { plugin.settings.popoverOutline = value; await save(); }));
   addCurrentChoice(new Setting(card).setName(t("settings.outlineDepth")).setDesc(t("settings.outlineDepthDesc")), [

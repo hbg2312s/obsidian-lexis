@@ -345,6 +345,13 @@ senses
 - 其它库（真实库 `F:\Obsidian blender\OB 3D`、测试库等）仍为旧 `id: lexis`；要一并切换需各自做同样的目录改名与启用项迁移。
 - 注意：`dataFolder` 仍用共享的 `Lexis-data`；只有在**同一个库同时安装原版和定制版**时，才需要把它改成独立的 dataFolder。
 
+### 25. 预览卡片整体缩放
+
+设置「阅读与交互 → 预览卡片缩放」：滑条 70%–140%（默认 100%），对整张悬浮卡做整体 `transform: scale()`，字号、内边距、按钮一起缩放。
+- 设置项 `settings.popoverScale`；纯函数 `normalizePopoverScale()`（`src/popover-scale.ts`，带单测）。
+- `applyPopoverAppearance()` 写入 CSS 变量 `--lexis-popover-scale`；`styles.css` 的 `.lexis-popover` 用 `transform: scale(...)`、`transform-origin: top left`（定位不受影响）。
+- 拖拽改宽度的换算按缩放比例修正（`offsetWidth` 布局像素 / `scale`），避免缩放后拖拽错位。
+
 ## 新增文案的位置
 
 新增的中英文案集中在 `src/custom-i18n.ts`，由 `src/i18n.ts` 用扩展运算符并入。

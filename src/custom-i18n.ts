@@ -122,4 +122,6 @@ export const customMessages: Record<string, { zh: string; en: string }> = {
   "senses.created": { zh: "已新建义项「{title}」", en: "Created sense “{title}”" },
   "senses.exists": { zh: "义项「{title}」已存在", en: "Sense “{title}” already exists" },
   "senses.createFailed": { zh: "新建义项失败：{error}", en: "Failed to create sense: {error}" },
+  "settings.popoverScale": { zh: "预览卡片缩放", en: "Preview card scale" },
+  "settings.popoverScaleDesc": { zh: "整体缩放悬浮卡（字号、间距、按钮一起缩放）。觉得字太大就调小。", en: "Scales the whole hover card (text, spacing and buttons together). Lower it if the text feels too large." },
 };

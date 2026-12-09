@@ -249,6 +249,7 @@ export interface LexisSettings {
   popoverWidth: number;
   popoverMaxHeight: number;
   popoverFontSize: number;
+  popoverScale: number;
   popoverEditMode: "inline" | "window";
   /** 悬浮卡左侧「预览大纲」：列出词条正文标题，点一下滚到对应小节。 */
   popoverOutline: boolean;

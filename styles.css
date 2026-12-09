@@ -691,6 +691,9 @@ button.lexis-missing-entry-color {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
     font-size: var(--lexis-popover-font-size, 14px);
     line-height: 1.5;
+    /* 整体缩放：字号、内边距、按钮等一起缩放；transform-origin 左上角，保证定位不受影响。 */
+    transform: scale(var(--lexis-popover-scale, 1));
+    transform-origin: top left;
 }
 .lexis-manual-lookup-anchor {
     position: fixed;

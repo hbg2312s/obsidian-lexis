@@ -17,6 +17,7 @@ import { clearPopoverOutline, mountPopoverOutline } from "./popover-outline";
 import { renderConceptSenses } from "./concept-senses-view";
 import { extractSenses } from "./concept-senses";
 import { attachConceptTabs } from "./concept-popover-tabs";
+import { normalizePopoverScale } from "./popover-scale";
 
 type CurveCard = { s?: number | null; due?: string | null; last?: string | null; history?: ReviewHistoryEvent[] };
 type BridgeResult = { ok: boolean; error?: string; tags?: string[] };
@@ -439,10 +440,12 @@ function createReaderUi({ buildCurveSVG, recentReviewDates, FSRS, addDaysStr, da
     const width = Math.min(preferred, viewportCap);
     const height = Math.max(160, Number(this.settings.popoverMaxHeight) || 420);
     const fontSize = "var(--font-text-size, 16px)";
+    const scale = normalizePopoverScale(this.settings.popoverScale);
     pop.setCssProps({
       "--lexis-popover-width": `${width}px`,
       "--lexis-popover-height": `${height}px`,
       "--lexis-popover-font-size": fontSize,
+      "--lexis-popover-scale": String(scale),
     });
     // 内联值保证主题样式无法盖掉用户设置；桌面实卡恢复上次拖拽后的实际尺寸。
     pop.setCssStyles({
