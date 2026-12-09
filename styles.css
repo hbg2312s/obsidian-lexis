@@ -2813,3 +2813,9 @@ body:is(.is-phone, .is-tablet, .is-mobile) .workspace-leaf-content[data-type="le
 }
 .lexis-settings-root .lexis-settings-group-body { padding-left: 0; }
 .lexis-settings-root .lexis-maintenance-status { font-size: var(--font-ui-smaller); color: var(--text-faint); max-width: 260px; }
+
+/* hide disclosure triangles inside settings cards (cards are expanded by default) */
+.lexis-settings-sections .lexis-settings-section > summary::before,
+.lexis-settings-sections .lexis-settings-group > .lexis-settings-group-heading::before { display: none; }
+.lexis-settings-sections .lexis-settings-section > summary,
+.lexis-settings-sections .lexis-settings-group > .lexis-settings-group-heading { padding-left: 2px; }
